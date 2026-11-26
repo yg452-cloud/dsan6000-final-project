@@ -1,35 +1,59 @@
 # Colombia Import Logistics Costs (DSAN 6000 Final Project)
 
-Raw data lives in the course S3 bucket, and cleaned Parquet is written to each person's own S3 bucket by a PySpark job. This repository holds only code, figures and reports, no data.
-
-| Folder | Content |
-|---|---|
-| `pipeline/` | PySpark pipeline: S3 file manifest and CSV-to-Parquet cleaning (see `pipeline/README.md`) |
-| `eda/` | Exploratory data analysis scripts, figures and report |
+Raw data lives in the course S3 bucket; a PySpark pipeline writes cleaned Parquet to each member's own bucket. This repository holds code, small result tables and the report, never raw data or credentials.
 
 ## Setup
 
-1. Install dependencies:
+1. Install:
 
    ```bash
-   uv venv .venv && uv pip install --python .venv/bin/python -r requirements.txt
+   uv venv .venv
+   uv pip install --python .venv/bin/python -r requirements.txt
+   uv pip install --python .venv/bin/python -e .
    ```
 
-2. Configure AWS credentials: paste the three lines from Learner Lab "AWS Details → AWS CLI" under the `[default]` section of `~/.aws/credentials`. The credentials expire after a few hours; paste fresh ones when they do. Never commit credentials to the repository.
+2. AWS credentials: paste the Learner Lab "AWS CLI" lines under `[default]` in `~/.aws/credentials` (they expire after a few hours).
 
-3. Configure S3 paths:
+3. S3 paths: `cp .env.example .env`, then set `CURATED_URI` to a bucket you can write to.
 
-   ```bash
-   cp .env.example .env
-   ```
+## Layout and owners
 
-   Change `CURATED_URI` in `.env` to a bucket you can write to, for example `s3://<your-bucket>/colombia-impo/curated/`. Leave `RAW_URI` as is.
+| Path | Owner | Proposal step |
+|---|---|---|
+| `src/colombia_impo/common/` | A (shared) | settings, Spark session, table locations, eligible sample |
+| `src/colombia_impo/pipeline/` | A | 1-3 manifest, cleaning, quality, reconciliation, Spark evidence |
+| `src/colombia_impo/benchmark/` | B | 4 cost benchmarks |
+| `src/colombia_impo/modeling/` | C | 5-6 prediction and out-of-time evaluation |
+| `src/colombia_impo/review/` | C with B | 7 review scoring |
+| `src/colombia_impo/incremental/`, `dags/` | D | 8 incremental update, Airflow |
+| `app/` | D | Streamlit query prototype |
+| `report/` | all | Quarto final report |
+| `configs/` | stage owners | tunable parameters (`rule_version` in `review.yaml`) |
+| `docs/` | A | interfaces, data dictionary, cloud usage log, cluster how-to |
+| `results/` | stage owners | small CSV outputs read by the report |
+| `eda/` | — | submitted EDA progress report (frozen) |
+
+Each stub function raises `NotImplementedError("<owner>: <name>")`; its test file is skipped until the owner removes the `pytestmark` line.
 
 ## Run the pipeline
 
 ```bash
-.venv/bin/python pipeline/build_manifest.py   # Step 1: list the monthly CSVs on S3 and fix the file manifest
-.venv/bin/python pipeline/ingest_spark.py     # Steps 2-3: clean and write year=/month= partitioned Parquet
+.venv/bin/python -m colombia_impo.pipeline.build_manifest      # 1 file manifest
+.venv/bin/python -m colombia_impo.pipeline.ingest_spark        # 2-3 cleaned Parquet
+.venv/bin/python -m colombia_impo.benchmark.build_benchmarks   # 4 benchmarks
+.venv/bin/python -m colombia_impo.modeling.train               # 5 models
+.venv/bin/python -m colombia_impo.modeling.evaluate --split validation   # 6 evaluation
+.venv/bin/python -m colombia_impo.review.calibrate             # 7 thresholds
+.venv/bin/python -m colombia_impo.review.score --months 2024-11          # 7 review list
+.venv/bin/python -m colombia_impo.incremental.update_month --month 2024-11  # 8 one-month update
+streamlit run app/Home.py                                      # query prototype
 ```
 
-See `pipeline/README.md` for running on the EC2 Spark cluster.
+On the EC2 cluster add `--master spark://<master-private-ip>:7077`; see `docs/spark_pipeline.md`.
+
+## Tests
+
+```bash
+.venv/bin/python -m pytest          # tests/
+.venv/bin/python -m pytest eda      # EDA tests
+```
