@@ -1140,10 +1140,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from pyspark.ml import PipelineStage
+from pyspark.ml.base import Estimator, Transformer
 
 
-def preprocessing_stages(categorical: Sequence[str], numeric: Sequence[str]) -> list[PipelineStage]:
+def preprocessing_stages(categorical: Sequence[str], numeric: Sequence[str]) -> list[Estimator | Transformer]:
     """Stages producing a `features` vector from the given columns.
 
     StringIndexer(handleInvalid="keep") per categorical column, one OneHotEncoder over the
