@@ -1,0 +1,13 @@
+project:
+  type: manuscript
+
+manuscript:
+  article: index.qmd
+
+format:
+  html:
+    toc: true
+    comments: false
+  pdf: default
+
+bibliography: references.bib

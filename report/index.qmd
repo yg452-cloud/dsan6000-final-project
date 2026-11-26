@@ -1,0 +1,48 @@
+---
+title: "Colombian Import Freight Costs: Benchmarks, Prediction and Review"
+author:
+  - name: Member A
+  - name: Member B
+  - name: Member C
+  - name: Member D
+abstract: |
+  300-500 words. Written last by the whole team.
+---
+
+## Introduction {#sec-intro}
+
+<!-- Owner: all. Three research questions, scope 2012-2024, why 2025 is excluded (ALADI to M49). -->
+
+## Data and Pipeline {#sec-data}
+
+<!-- Owner: A. Source on S3, file manifest, cleaning rules, quality flags, reconciliation table,
+     Spark cluster evidence (executor table from results/pipeline/executor_evidence.csv). -->
+
+## Cost Benchmarks (RQ1) {#sec-benchmark}
+
+<!-- Owner: B. Metric definitions, trends, group comparisons with support, fixed basket.
+     Figures read results/benchmark/*.csv. -->
+
+## Out-of-Time Prediction (RQ2) {#sec-model}
+
+<!-- Owner: C. Split, features, baseline vs logistics model, errors by month and group. -->
+
+## Review Scoring (RQ3) {#sec-review}
+
+<!-- Owner: C with B. Residual thresholds, fallback groups, review list examples, limits. -->
+
+## Incremental Update and Query Prototype {#sec-system}
+
+<!-- Owner: D. Registry, one-month update demo, Airflow DAG, Streamlit screenshots. -->
+
+## Limitations {#sec-limits}
+
+<!-- Owner: all. High cost is not fraud; a declaration is not always one shipment; no causal claims. -->
+
+## Related Work {#sec-related}
+
+<!-- Owner: all. Cite @graziano2023trade and @pulidopescador2024domestic. -->
+
+## Reproducibility {#sec-repro}
+
+<!-- Owner: D. Commands from README.md, configs/ versions, rule_version used. -->
