@@ -1,0 +1,8 @@
+boto3==1.44.12
+duckdb==2.0.1
+matplotlib==3.11.2
+numpy==2.4.6
+pandas==3.1.1
+pyarrow==26.0.1
+pyspark==3.5.7
+pytest==9.2.0
