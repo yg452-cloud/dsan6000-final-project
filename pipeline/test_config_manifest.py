@@ -27,6 +27,7 @@ def test_load_settings_reads_env_file_and_adds_trailing_slash(tmp_path: Path, cl
     settings = load_settings(env)
     assert settings.raw_uri == "s3://raw/x/"
     assert settings.curated_uri == "s3://mine/cur/"
+    assert settings.imports_glob == "s3://mine/cur/imports_spark/year=*/month=*/*.parquet"
 
 
 def test_environment_variable_overrides_env_file(

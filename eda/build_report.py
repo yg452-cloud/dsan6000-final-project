@@ -96,8 +96,8 @@ def build() -> Path:
                         SUMMARY_ROWS.format(**values) + "<tr><td>Review interpretation</td>")
     html = replace_once(html, "and complete coverage of the plotted freight histogram.</p>",
                         "and complete coverage of the plotted freight histogram.</p><p>All eight figures are "
-                        "redrawn in one shared style from a core-field Parquet table: <code>eda/ingest_core.py</code> "
-                        "parses the raw CSVs, <code>eda/core_figures.py</code> draws Figures 1–5, "
+                        "redrawn in one shared style from a core-field Parquet table: <code>pipeline/ingest_spark.py</code> "
+                        "(PySpark) parses the raw CSVs on S3 into partitioned Parquet, <code>eda/core_figures.py</code> draws Figures 1–5, "
                         "<code>eda/supplementary_figures.py</code> draws Figures 6–8, and "
                         "<code>eda/build_report.py</code> assembles this page. The rebuilt sample matches the "
                         "eligible counts and annual ratios reported above.</p>")

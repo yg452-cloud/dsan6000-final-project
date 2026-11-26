@@ -6,16 +6,20 @@ them to its ~950px column, text renders close to its nominal point size.
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import duckdb
 import matplotlib
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_ROOT / "pipeline"))  # S3 settings are shared with the Spark pipeline
+
+from config import Settings, load_settings  # noqa: E402
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-CORE_PARQUET = PROJECT_ROOT / "eda" / "cache" / "core.parquet"
 FIGURE_DIR = PROJECT_ROOT / "eda" / "figures"
 
 FIG_WIDTH = 10.0
@@ -37,12 +41,17 @@ FONT_ANNOTATION = 12
 MODE_LABELS = {"1": "Maritime", "4": "Air", "3": "Road", "5": "Mail", "6": "Multimodal",
                "8": "Inland waterways", "9": "Other", "7": "Fixed facilities"}
 
-ELIGIBLE_VIEW = f"""
+# Reads the Parquet written by pipeline/ingest_spark.py. year/month here are the
+# declaration date (FECH), as in the original EDA; the partition keys (source
+# folder) are kept as file_year/file_month.
+ELIGIBLE_VIEW = """
 CREATE OR REPLACE VIEW eligible AS
-SELECT *, log10(fob_usd) AS log_fob, log10(net_weight_kg) AS log_weight,
+SELECT * EXCLUDE (year, month, fech_year, fech_month),
+       year AS file_year, month AS file_month, fech_year AS year, fech_month AS month,
+       log10(fob_usd) AS log_fob, log10(net_weight_kg) AS log_weight,
        log10(freight_usd) AS log_freight
-FROM read_parquet('{CORE_PARQUET}')
-WHERE year BETWEEN 2012 AND 2024 AND month BETWEEN 1 AND 12
+FROM read_parquet('{imports_glob}', hive_partitioning = true)
+WHERE fech_year BETWEEN 2012 AND 2024 AND fech_month BETWEEN 1 AND 12
   AND net_weight_kg > 0 AND fob_usd > 0 AND freight_usd > 0
   AND isfinite(net_weight_kg) AND isfinite(fob_usd) AND isfinite(freight_usd)
 """
@@ -95,12 +104,20 @@ def kg_tick(value: float, _pos: int | None = None) -> str:
     return KG_TICKS.get(int(round(value)), "")
 
 
-def connect() -> duckdb.DuckDBPyConnection:
-    if not CORE_PARQUET.exists():
-        raise FileNotFoundError(f"{CORE_PARQUET} not found; run eda/ingest_core.py first")
-    FIGURE_DIR.mkdir(parents=True, exist_ok=True)
+def connect_s3(settings: Settings) -> duckdb.DuckDBPyConnection:
+    """DuckDB connection that reads S3 with the local AWS credentials (~/.aws)."""
     con = duckdb.connect()
-    con.execute(ELIGIBLE_VIEW)
+    con.execute("INSTALL httpfs; LOAD httpfs; INSTALL aws; LOAD aws;")
+    con.execute(f"CREATE SECRET s3_project (TYPE s3, PROVIDER credential_chain, REGION '{settings.aws_region}')")
+    return con
+
+
+def connect() -> duckdb.DuckDBPyConnection:
+    """Connection with the `eligible` view over the Spark-cleaned Parquet on S3."""
+    settings = load_settings()
+    FIGURE_DIR.mkdir(parents=True, exist_ok=True)
+    con = connect_s3(settings)
+    con.execute(ELIGIBLE_VIEW.format(imports_glob=settings.imports_glob))
     return con
 
 

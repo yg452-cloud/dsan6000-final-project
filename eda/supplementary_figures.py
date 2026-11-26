@@ -296,6 +296,6 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except (FileNotFoundError, duckdb.Error) as error:
+    except (FileNotFoundError, ValueError, duckdb.Error) as error:
         print(f"Figure build failed: {error}", file=sys.stderr)
         sys.exit(1)

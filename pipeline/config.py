@@ -28,8 +28,8 @@ class Settings:
 
     @property
     def imports_uri(self) -> str:
-        """Root of the year=/month= partitioned import Parquet."""
-        return f"{self.curated_uri}imports/"
+        """Root of the year=/month= partitioned import Parquet written by pipeline/ingest_spark.py."""
+        return f"{self.curated_uri}imports_spark/"
 
     @property
     def imports_glob(self) -> str:

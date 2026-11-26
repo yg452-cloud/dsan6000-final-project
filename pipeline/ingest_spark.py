@@ -209,7 +209,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         settings = load_settings()
-        output_uri = args.output or f"{settings.curated_uri}imports_spark/"
+        output_uri = args.output or settings.imports_uri
         return run(settings, args, output_uri)
     except (FileNotFoundError, ValueError, RuntimeError) as error:
         print(f"Spark ingest failed: {error}", file=sys.stderr)
