@@ -54,6 +54,5 @@ On the EC2 cluster add `--master spark://<master-private-ip>:7077`; see `docs/sp
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest          # tests/
-.venv/bin/python -m pytest eda      # EDA tests
+.venv/bin/python -m pytest
 ```
