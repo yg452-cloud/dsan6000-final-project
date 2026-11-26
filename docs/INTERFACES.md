@@ -6,7 +6,7 @@ Code version: `src/colombia_impo/common/tables.py`. All tables are Parquet under
 
 | Table (`tables.py` name) | Location | Writer | Readers | Key columns |
 |---|---|---|---|---|
-| `IMPORTS` | `imports_spark/year=/month=/` | A | B, C, D | see `data_dictionary.md` |
+| `IMPORTS` | `imports_spark/year=/month=/` | A | B, C, D | see `DATA_DICTIONARY.md` |
 | `QUALITY_FLAGGED` | `quality/flagged_records/` | A | report | source_file, flag |
 | `BENCHMARK_MONTHLY` | `benchmark/trend_monthly/` | B | app, report | fech_year, fech_month, metrics |
 | `BENCHMARK_ANNUAL` | `benchmark/trend_annual/` | B | app, report | fech_year, metrics |

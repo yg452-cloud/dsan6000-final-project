@@ -59,4 +59,4 @@ streamlit run app/Home.py                                      # D
 .venv/bin/python -m pytest                                     # tests
 ```
 
-On the EC2 cluster add `--master spark://<master-private-ip>:7077` (see `docs/spark_pipeline.md`).
+On the EC2 cluster add `--master spark://<master-private-ip>:7077` (see `docs/SPARK_PIPELINE.md`).

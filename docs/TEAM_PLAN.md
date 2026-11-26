@@ -60,11 +60,11 @@ eda/                submitted EDA progress report
 
 **Interface definitions**
 - `common/tables.py`: the single definition of every shared table's location and column names. Code must not build table paths by hand.
-- `docs/interfaces.md`: the written version of those definitions, with fields, types, units, writer and readers.
+- `docs/INTERFACES.md`: the written version of those definitions, with fields, types, units, writer and readers.
 
 **Handoff rules**
 - The upstream member writes results to the location defined in `tables.py`; downstream members read from there.
-- To change a shared table's columns, update `tables.py` and `interfaces.md` first, then tell every downstream member.
+- To change a shared table's columns, update `tables.py` and `INTERFACES.md` first, then tell every downstream member.
 - The eligible sample is always selected with `eligible()` in `common/sample.py`; no module defines its own.
 - Tunable parameters go in `configs/*.yaml`, not hard-coded.
 
@@ -89,8 +89,8 @@ eda/                submitted EDA progress report
 | Step 3: per-month check of row counts and FOB totals | `pipeline/reconcile.py` |
 | Spark evidence: parse event logs, count tasks and failures per executor | `pipeline/spark_evidence.py` |
 | Storage comparison: time and bytes read for the same query on CSV and Parquet | `pipeline/storage_benchmark.py` |
-| Cluster session records | `docs/cloud_usage_log.md` |
-| Maintain data dictionary and interface docs | `docs/data_dictionary.md`, `docs/interfaces.md` |
+| Cluster session records | `docs/CLOUD_USAGE_LOG.md` |
+| Maintain data dictionary and interface docs | `docs/DATA_DICTIONARY.md`, `docs/INTERFACES.md` |
 
 The three quality flags:
 - `flag_nonpositive_value`: value is not positive
@@ -225,7 +225,18 @@ The app reads B's `benchmark/` and C's `review_list/`. Before those tables exist
 - All figures and numbers in the report read the small CSVs under `results/`; the report does not read S3 directly.
 - Add all references to `report/references.bib`.
 
-## 5. Setup and running
+## 5. Milestones
+
+Dates follow the course schedule in the proposal. Each row lists what a member hands in before that date.
+
+| Date | Course deliverable | A | B | C | D |
+|---|---|---|---|---|---|
+| 11/22 | EDA update | Done | Done | Done | Done |
+| 11/29 | Spark usage report: code, outputs, node participation, run notes | Quality flags and reconciliation; full ingest run on the EC2 cluster; Spark evidence and storage comparison; `CLOUD_USAGE_LOG.md` filled in; draft of the Spark section | `metrics.py` and `trends.py` run on the cluster; first monthly and annual trend tables | Baseline vs logistics models reproduced on the cluster (2022 train, 2023 validation); first log MAE and log RMSE | `registry.py`; app skeleton running on mock data |
+| 12/6 | Slides: findings, methods, system flow, demo, limitations | Data and Spark slides | Group comparison and fixed basket done; RQ1 findings and slides | Group-level evaluation, thresholds and review list done; RQ2 and RQ3 findings and slides | One-month update for 2024-11 working; Airflow DAG; three app pages on real tables; live demo |
+| 12/13 | Final report: Quarto page, accessible PDF, results, reproduction entry | Data and Spark section; final `DATA_DICTIONARY.md` and `INTERFACES.md` | RQ1 section; final CSVs in `results/benchmark/` | RQ2 and RQ3 sections; final CSVs in `results/modeling/` | Incremental update and app section; reproduction commands checked end to end |
+
+## 6. Setup and running
 
 **Install**
 
@@ -253,4 +264,4 @@ streamlit run app/Home.py                                      # D: query app
 .venv/bin/python -m pytest                                     # tests
 ```
 
-On the EC2 cluster add `--master spark://<master-private-ip>:7077`; see `docs/spark_pipeline.md`.
+On the EC2 cluster add `--master spark://<master-private-ip>:7077`; see `docs/SPARK_PIPELINE.md`.

@@ -2,7 +2,7 @@
 
 Owner: A (shared contract; change only after telling the whole team).
 All tables live under CURATED_URI. Code must build paths with table_uri(), never by hand.
-Human-readable version: docs/interfaces.md.
+Human-readable version: docs/INTERFACES.md.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ ALL_TABLES = (
     REVIEW_THRESHOLDS, REVIEW_LIST, REGISTRY,
 )
 
-# Columns of IMPORTS (see docs/data_dictionary.md)
+# Columns of IMPORTS (see docs/DATA_DICTIONARY.md)
 IMPORT_COLUMNS = (
     "fech_year", "fech_month", "origin_country", "dispatch_country", "transport_mode",
     "entry_code", "entry_name", "exporter_city", "hs2", "net_weight_kg", "fob_usd",
