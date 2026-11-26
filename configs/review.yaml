@@ -1,0 +1,9 @@
+# Review scoring rules (owner C with B). Bump rule_version whenever a value changes.
+rule_version: v1
+calibration_years: [2023]
+threshold_quantile: 0.99            # residual quantile within a comparable group
+min_group_records: 30
+group_fallback:                     # try each level in order until support is enough
+  - [origin_country, entry_code, transport_mode]
+  - [hs2, transport_mode]
+  - [transport_mode]
