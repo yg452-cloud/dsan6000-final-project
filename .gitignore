@@ -1,0 +1,13 @@
+# Raw data and caches (too large for GitHub)
+data/
+eda/cache/
+*.parquet
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS
+.DS_Store
