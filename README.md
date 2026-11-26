@@ -1,58 +1,62 @@
 # Colombia Import Logistics Costs (DSAN 6000 Final Project)
 
-Raw data lives in the course S3 bucket; a PySpark pipeline writes cleaned Parquet to each member's own bucket. This repository holds code, small result tables and the report, never raw data or credentials.
+Raw customs CSVs live in the course S3 bucket. A PySpark pipeline cleans them into partitioned Parquet in each member's own bucket. Everything after that reads the Parquet. This repo holds code, small result tables and the report, never raw data or credentials.
+
+## Structure
+
+```
+configs/            tunable parameters (YAML), one file per stage
+src/colombia_impo/
+  common/           shared settings, Spark session, table paths, sample definition
+  pipeline/         raw CSV -> clean Parquet, quality checks, Spark evidence
+  benchmark/        freight-burden benchmarks (RQ1)
+  modeling/         baseline vs logistics models, out-of-time evaluation (RQ2)
+  review/           thresholds and the cost review list (RQ3)
+  incremental/      one-month update and processing registry
+dags/               Airflow DAG for the monthly update
+app/                Streamlit query prototype (reads summary tables only)
+report/             Quarto final report
+tests/              mirrors src/; stub tests are skipped until filled in
+docs/               interfaces, data dictionary, cloud usage log, cluster how-to
+results/            small CSV outputs used by the report and app
+eda/                submitted EDA progress report (frozen)
+```
+
+Data flow: `pipeline` writes `imports_spark/` → `benchmark` and `modeling` read it → `review` uses the models → `app` and `report` read the outputs. `incremental` reruns these steps for one new month. Table locations are defined once in `common/tables.py`.
+
+## Who does what
+
+| Member | Files | Work |
+|---|---|---|
+| A | `common/`, `pipeline/`, `docs/` | Data layer: manifest and ingest (done), quality flags, reconciliation, storage benchmark, Spark evidence, cluster runs |
+| B | `benchmark/`, `configs/benchmark.yaml` | Burden metrics, trends, group comparisons, fixed-basket index |
+| C | `modeling/`, `review/`, `configs/modeling.yaml`, `configs/review.yaml` | Features, two models, evaluation; review thresholds and scoring (with B) |
+| D | `incremental/`, `dags/`, `app/` | Registry, one-month update, Airflow DAG, Streamlit app |
+| All | `report/` | Each writes the report section for their part |
+
+Every stub function already has its final name and a docstring; it raises `NotImplementedError("<owner>: <name>")` until written. To start, open your files, fill in the function bodies, and delete the `pytestmark` skip line in the matching test file.
 
 ## Setup
 
-1. Install:
-
-   ```bash
-   uv venv .venv
-   uv pip install --python .venv/bin/python -r requirements.txt
-   uv pip install --python .venv/bin/python -e .
-   ```
-
-2. AWS credentials: paste the Learner Lab "AWS CLI" lines under `[default]` in `~/.aws/credentials` (they expire after a few hours).
-
-3. S3 paths: `cp .env.example .env`, then set `CURATED_URI` to a bucket you can write to.
-
-## Layout and owners
-
-| Path | Owner | Proposal step |
-|---|---|---|
-| `src/colombia_impo/common/` | A (shared) | settings, Spark session, table locations, eligible sample |
-| `src/colombia_impo/pipeline/` | A | 1-3 manifest, cleaning, quality, reconciliation, Spark evidence |
-| `src/colombia_impo/benchmark/` | B | 4 cost benchmarks |
-| `src/colombia_impo/modeling/` | C | 5-6 prediction and out-of-time evaluation |
-| `src/colombia_impo/review/` | C with B | 7 review scoring |
-| `src/colombia_impo/incremental/`, `dags/` | D | 8 incremental update, Airflow |
-| `app/` | D | Streamlit query prototype |
-| `report/` | all | Quarto final report |
-| `configs/` | stage owners | tunable parameters (`rule_version` in `review.yaml`) |
-| `docs/` | A | interfaces, data dictionary, cloud usage log, cluster how-to |
-| `results/` | stage owners | small CSV outputs read by the report |
-| `eda/` | — | submitted EDA progress report (frozen) |
-
-Each stub function raises `NotImplementedError("<owner>: <name>")`; its test file is skipped until the owner removes the `pytestmark` line.
-
-## Run the pipeline
-
 ```bash
-.venv/bin/python -m colombia_impo.pipeline.build_manifest      # 1 file manifest
-.venv/bin/python -m colombia_impo.pipeline.ingest_spark        # 2-3 cleaned Parquet
-.venv/bin/python -m colombia_impo.benchmark.build_benchmarks   # 4 benchmarks
-.venv/bin/python -m colombia_impo.modeling.train               # 5 models
-.venv/bin/python -m colombia_impo.modeling.evaluate --split validation   # 6 evaluation
-.venv/bin/python -m colombia_impo.review.calibrate             # 7 thresholds
-.venv/bin/python -m colombia_impo.review.score --months 2024-11          # 7 review list
-.venv/bin/python -m colombia_impo.incremental.update_month --month 2024-11  # 8 one-month update
-streamlit run app/Home.py                                      # query prototype
+uv venv .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+uv pip install --python .venv/bin/python -e .
+cp .env.example .env   # set CURATED_URI to a bucket you can write to
 ```
 
-On the EC2 cluster add `--master spark://<master-private-ip>:7077`; see `docs/spark_pipeline.md`.
+AWS credentials go in `~/.aws/credentials` (paste the Learner Lab "AWS CLI" block; it expires after a few hours).
 
-## Tests
+## Run
 
 ```bash
-.venv/bin/python -m pytest
+.venv/bin/python -m colombia_impo.pipeline.ingest_spark        # A
+.venv/bin/python -m colombia_impo.benchmark.build_benchmarks   # B
+.venv/bin/python -m colombia_impo.modeling.train               # C
+.venv/bin/python -m colombia_impo.review.score --months 2024-11            # C
+.venv/bin/python -m colombia_impo.incremental.update_month --month 2024-11 # D
+streamlit run app/Home.py                                      # D
+.venv/bin/python -m pytest                                     # tests
 ```
+
+On the EC2 cluster add `--master spark://<master-private-ip>:7077` (see `docs/spark_pipeline.md`).
