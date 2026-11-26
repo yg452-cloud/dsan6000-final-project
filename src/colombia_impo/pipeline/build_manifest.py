@@ -3,8 +3,8 @@
 Keeps Impo_<year>/<NN_Month>/<Month>.csv for 2012-2024, ignoring .dta/.sav/.txt
 copies and .ipynb_checkpoints. Fails if any study month has zero or several CSVs.
 
-Usage: .venv/bin/python pipeline/build_manifest.py
-Output: pipeline/manifest/impo_manifest.csv (path, size, last modified, ETag per month)
+Usage: .venv/bin/python -m colombia_impo.pipeline.build_manifest
+Output: results/pipeline/impo_manifest.csv (path, size, last modified, ETag per month)
 """
 
 from __future__ import annotations
@@ -17,9 +17,9 @@ import boto3
 import pandas as pd
 from botocore.exceptions import BotoCoreError, ClientError
 
-from config import FIRST_YEAR, LAST_YEAR, PROJECT_ROOT, Settings, load_settings, split_s3_uri
+from colombia_impo.common.config import FIRST_YEAR, LAST_YEAR, PROJECT_ROOT, Settings, load_settings, split_s3_uri
 
-MANIFEST_DIR = PROJECT_ROOT / "pipeline" / "manifest"
+MANIFEST_DIR = PROJECT_ROOT / "results" / "pipeline"
 MANIFEST_CSV = MANIFEST_DIR / "impo_manifest.csv"
 MONTHS_PER_YEAR = 12
 

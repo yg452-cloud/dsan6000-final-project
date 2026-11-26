@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from pyspark.sql import SparkSession
 
-from ingest_spark import SourceLayout, clean_num, core_columns, parse_layout, read_group
+from colombia_impo.pipeline.ingest_spark import SourceLayout, clean_num, core_columns, parse_layout, read_group
 
 
 @pytest.fixture(scope="module")

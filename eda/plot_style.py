@@ -6,16 +6,14 @@ them to its ~950px column, text renders close to its nominal point size.
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import duckdb
 import matplotlib
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(PROJECT_ROOT / "pipeline"))  # S3 settings are shared with the Spark pipeline
+from colombia_impo.common.config import Settings, load_settings
 
-from config import Settings, load_settings  # noqa: E402
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402

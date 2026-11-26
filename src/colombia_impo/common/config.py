@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[3]  # src/colombia_impo/common/config.py -> repo root
 ENV_FILE = PROJECT_ROOT / ".env"
 REQUIRED_KEYS = ("RAW_URI", "CURATED_URI", "AWS_REGION")
 

@@ -1,18 +1,18 @@
 """PySpark version of steps 2-3: clean the monthly import CSVs on S3 into partitioned Parquet.
 
-  * input files come from pipeline/manifest/impo_manifest.csv (run pipeline/build_manifest.py first);
+  * input files come from results/pipeline/impo_manifest.csv (run python -m colombia_impo.pipeline.build_manifest first);
   * files are grouped by delimiter and header, read one file per call, then unioned;
   * every field is read as text, rows with the wrong number of fields are dropped,
     invalid UTF-8 bytes become U+FFFD, and numbers follow the shared parsing rule;
   * output is <output>/year=YYYY/month=MM/*.parquet, overwriting only those partitions.
 
 After writing, the job counts rows and FOB per month from the written Parquet and
-saves them to pipeline/logs/ingest_spark_log.csv as a quality record.
+saves them to results/pipeline/ingest_spark_log.csv as a quality record.
 
 Usage:
-  .venv/bin/python pipeline/ingest_spark.py                                  # local[*]
-  .venv/bin/python pipeline/ingest_spark.py --master spark://<private-ip>:7077
-  .venv/bin/python pipeline/ingest_spark.py --months 2024-01 2024-02         # subset
+  .venv/bin/python -m colombia_impo.pipeline.ingest_spark                                  # local[*]
+  .venv/bin/python -m colombia_impo.pipeline.ingest_spark --master spark://<private-ip>:7077
+  .venv/bin/python -m colombia_impo.pipeline.ingest_spark --months 2024-01 2024-02         # subset
   add --event-log-dir file:///tmp/spark-events to keep the event log as run evidence
 """
 
@@ -34,16 +34,16 @@ from pyspark.sql import Column, DataFrame, SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql.types import StringType, StructField, StructType
 
-from build_manifest import MANIFEST_CSV
-from config import PROJECT_ROOT, Settings, load_settings, split_s3_uri
-from spark_session import build_spark, to_s3a
+from colombia_impo.common.config import PROJECT_ROOT, Settings, load_settings, split_s3_uri
+from colombia_impo.common.spark_session import build_spark, to_s3a
+from colombia_impo.pipeline.build_manifest import MANIFEST_CSV
 
 SENTINEL_LIMIT = 1e300  # 1.79769e+308 is used as a missing-value placeholder
 TEXT_FIELDS = ["FECH", "PAISGEN", "PAISPRO", "VIATRANS", "NABAN", "CODLUIN", "LUIN", "CUIDAEXP"]
 NUMERIC_FIELDS = ["PNK", "VAFODO", "FLETE"]
 REQUIRED_FIELDS = TEXT_FIELDS + NUMERIC_FIELDS
 
-LOG_DIR = PROJECT_ROOT / "pipeline" / "logs"
+LOG_DIR = PROJECT_ROOT / "results" / "pipeline"
 SPARK_LOG = LOG_DIR / "ingest_spark_log.csv"
 HEADER_BYTES = 65536
 PATH_PARTITION_PATTERN = r"Impo_(\d{4})/(\d{2})_"
@@ -62,7 +62,7 @@ class SourceLayout:
 
 def read_manifest(months: list[str] | None) -> list[dict]:
     if not MANIFEST_CSV.exists():
-        raise FileNotFoundError(f"{MANIFEST_CSV} not found; run pipeline/build_manifest.py first")
+        raise FileNotFoundError(f"{MANIFEST_CSV} not found; run python -m colombia_impo.pipeline.build_manifest first")
     with MANIFEST_CSV.open(encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
     if not months:

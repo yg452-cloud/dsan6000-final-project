@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from build_manifest import parse_key
-from config import load_settings, split_s3_uri
+from colombia_impo.common.config import load_settings, split_s3_uri
+from colombia_impo.pipeline.build_manifest import parse_key
 
 ENV_KEYS = ("RAW_URI", "CURATED_URI", "AWS_REGION")
 
