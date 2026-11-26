@@ -1,5 +1,7 @@
 # Running the Spark Pipeline
 
+**Purpose:** how the PySpark ingest works and how to run it locally or on the EC2 cluster.
+
 PySpark implementation of proposal steps 1–3:
 
 1. `build_manifest.py` lists the monthly import CSVs in the course bucket and fixes one file per month for 2012–2024 (`results/pipeline/impo_manifest.csv`).

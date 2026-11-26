@@ -1,5 +1,7 @@
 # Shared Interfaces
 
+**Purpose:** list every table passed between team members: where it lives, who writes it, who reads it, and its key columns. Check here before reading another member's output or changing your own.
+
 Code version: `src/colombia_impo/common/tables.py`. All tables are Parquet under `CURATED_URI`. Change a table's columns only after telling every reader listed here.
 
 | Table (`tables.py` name) | Location | Writer | Readers | Key columns |

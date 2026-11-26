@@ -1,5 +1,7 @@
 # Data Dictionary: `IMPORTS`
 
+**Purpose:** explain every column of the cleaned import table: its raw field, type, unit or code system, and meaning. Check here when a column is unclear.
+
 Owner: A. One row per customs declaration record from the monthly Impo CSVs, 2012-2024.
 
 | Column | Raw field | Type | Unit / code system | Meaning |
