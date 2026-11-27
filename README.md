@@ -28,7 +28,7 @@ Data flow: `pipeline` writes `imports_spark/` → `benchmark` and `modeling` rea
 
 | Member | Files | Work |
 |---|---|---|
-| A | `common/`, `pipeline/`, `docs/` | Data layer: manifest and ingest (done), quality flags, reconciliation, storage benchmark, Spark evidence, cluster runs |
+| A | `common/`, `pipeline/`, `docs/` | Manifest, partitioned ingest, quality flags, reconciliation, storage comparison and Spark cluster evidence |
 | B | `benchmark/`, `configs/benchmark.yaml` | Burden metrics, trends, group comparisons, fixed-basket index |
 | C | `modeling/`, `review/`, `configs/modeling.yaml`, `configs/review.yaml` | Features, two models, evaluation; review thresholds and scoring (with B) |
 | D | `incremental/`, `dags/`, `app/` | Registry, one-month update, Airflow DAG, Streamlit app |
@@ -39,24 +39,27 @@ Every stub function already has its final name and a docstring; it raises `NotIm
 ## Setup
 
 ```bash
-uv venv .venv
-uv pip install --python .venv/bin/python -r requirements.txt
-uv pip install --python .venv/bin/python -e .
-cp .env.example .env   # set CURATED_URI to a bucket you can write to
+source /home/ubuntu/.venvs/dsan6000/bin/activate
+uv pip install --python "$(command -v python)" -r requirements.txt
+uv pip install --python "$(command -v python)" -e .
 ```
 
-AWS credentials go in `~/.aws/credentials` (paste the Learner Lab "AWS CLI" block; it expires after a few hours).
+Create `.env` from `.env.example` and set `CURATED_URI` to a bucket you can write to. On EC2 use the Learner Lab instance profile if available. The AWS credential chain also supports the session credentials in `~/.aws/credentials`.
 
 ## Run
 
 ```bash
-.venv/bin/python -m colombia_impo.pipeline.ingest_spark        # A
-.venv/bin/python -m colombia_impo.benchmark.build_benchmarks   # B
-.venv/bin/python -m colombia_impo.modeling.train               # C
-.venv/bin/python -m colombia_impo.review.score --months 2024-11            # C
-.venv/bin/python -m colombia_impo.incremental.update_month --month 2024-11 # D
+python -m colombia_impo.pipeline.ingest_spark        # A
+python -m colombia_impo.pipeline.quality_report      # A
+python -m colombia_impo.pipeline.reconcile           # A
+python -m colombia_impo.benchmark.build_benchmarks   # B
+python -m colombia_impo.modeling.train               # C
+python -m colombia_impo.review.score --months 2024-11            # C
+python -m colombia_impo.incremental.update_month --month 2024-11 # D
 streamlit run app/Home.py                                      # D
-.venv/bin/python -m pytest                                     # tests
+python -m pytest                                              # tests
 ```
 
 On the EC2 cluster add `--master spark://<master-private-ip>:7077` (see `docs/SPARK_PIPELINE.md`).
+
+Render the report with `quarto render report` from an environment with Jupyter installed. The Data and Pipeline section reads the small CSVs in `results/pipeline/`.

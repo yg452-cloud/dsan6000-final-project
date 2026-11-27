@@ -4,15 +4,16 @@
   * files are grouped by delimiter and header, read one file per call, then unioned;
   * every field is read as text, rows with the wrong number of fields are dropped,
     invalid UTF-8 bytes become U+FFFD, and numbers follow the shared parsing rule;
+  * parsed records get the three quality flags defined in common.tables;
   * output is <output>/year=YYYY/month=MM/*.parquet, overwriting only those partitions.
 
 After writing, the job counts rows and FOB per month from the written Parquet and
 saves them to results/pipeline/ingest_spark_log.csv as a quality record.
 
 Usage:
-  .venv/bin/python -m colombia_impo.pipeline.ingest_spark                                  # local[*]
-  .venv/bin/python -m colombia_impo.pipeline.ingest_spark --master spark://<private-ip>:7077
-  .venv/bin/python -m colombia_impo.pipeline.ingest_spark --months 2024-01 2024-02         # subset
+  python -m colombia_impo.pipeline.ingest_spark                                  # local[*]
+  python -m colombia_impo.pipeline.ingest_spark --master spark://<private-ip>:7077
+  python -m colombia_impo.pipeline.ingest_spark --months 2024-01 2024-02         # subset
   add --event-log-dir file:///tmp/spark-events to keep the event log as run evidence
 """
 
@@ -26,7 +27,6 @@ import time
 from collections import defaultdict
 from dataclasses import dataclass
 from functools import reduce
-from pathlib import Path
 
 import boto3
 import pandas as pd
@@ -35,7 +35,9 @@ from pyspark.sql import functions as F
 from pyspark.sql.types import StringType, StructField, StructType
 
 from colombia_impo.common.config import PROJECT_ROOT, Settings, load_settings, split_s3_uri
+from colombia_impo.common.params import load_params
 from colombia_impo.common.spark_session import build_spark, to_s3a
+from colombia_impo.common.tables import IMPORTS, table_uri
 from colombia_impo.pipeline.build_manifest import MANIFEST_CSV
 
 SENTINEL_LIMIT = 1e300  # 1.79769e+308 is used as a missing-value placeholder
@@ -65,6 +67,8 @@ def read_manifest(months: list[str] | None) -> list[dict]:
         raise FileNotFoundError(f"{MANIFEST_CSV} not found; run python -m colombia_impo.pipeline.build_manifest first")
     with MANIFEST_CSV.open(encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
+    if not rows:
+        raise ValueError(f"{MANIFEST_CSV} has no monthly CSVs")
     if not months:
         return rows
     wanted = set(months)
@@ -87,7 +91,7 @@ def parse_layout(first_line: str) -> SourceLayout:
     return SourceLayout(delimiter, columns)
 
 
-def detect_layout(s3_uri: str, region: str) -> SourceLayout:
+def detect_layout(s3_uri: str, region: str | None) -> SourceLayout:
     bucket, key = split_s3_uri(s3_uri)
     head = boto3.client("s3", region_name=region).get_object(
         Bucket=bucket, Key=key, Range=f"bytes=0-{HEADER_BYTES - 1}"
@@ -98,7 +102,7 @@ def detect_layout(s3_uri: str, region: str) -> SourceLayout:
         raise ValueError(f"{s3_uri}: {error}") from error
 
 
-def group_by_layout(rows: list[dict], region: str) -> dict[SourceLayout, list[str]]:
+def group_by_layout(rows: list[dict], region: str | None) -> dict[SourceLayout, list[str]]:
     groups: dict[SourceLayout, list[str]] = defaultdict(list)
     for row in rows:
         groups[detect_layout(row["s3_uri"], region)].append(row["s3_uri"])
@@ -114,7 +118,7 @@ def clean_num(column: Column) -> Column:
         .when(F.instr(text, ",") > 0, decimal_comma.cast("double"))
         .otherwise(text.cast("double"))
     )
-    return F.when(F.abs(parsed) > SENTINEL_LIMIT, F.lit(None)).otherwise(parsed)
+    return F.when(F.isnan(parsed) | (F.abs(parsed) > SENTINEL_LIMIT), F.lit(None)).otherwise(parsed)
 
 
 def core_columns(df: DataFrame) -> DataFrame:
@@ -139,7 +143,17 @@ def core_columns(df: DataFrame) -> DataFrame:
     ).withColumn("month", F.regexp_extract("source_file", PATH_PARTITION_PATTERN, 2))
 
 
-def read_group(spark: SparkSession, layout: SourceLayout, uris: list[str]) -> DataFrame:
+def add_quality_flags(df: DataFrame, placeholder_freight_max_usd: float) -> DataFrame:
+    """Flag invalid measurements and dates without removing any parsed record."""
+    positive_values = (F.col("net_weight_kg") > 0) & (F.col("fob_usd") > 0) & (F.col("freight_usd") > 0)
+    return df.withColumns({
+        "flag_nonpositive_value": ~F.coalesce(positive_values, F.lit(False)),
+        "flag_invalid_month": ~F.coalesce(F.col("fech_month").between(1, 12), F.lit(False)),
+        "flag_placeholder_freight": F.coalesce(F.col("freight_usd") <= placeholder_freight_max_usd, F.lit(False)),
+    })
+
+
+def read_group(spark: SparkSession, layout: SourceLayout, uris: list[str], *, mode: str = "DROPMALFORMED") -> DataFrame:
     """Read files that share a layout.
 
     Each file is its own spark.read call, then the frames are unioned. Passing many
@@ -148,21 +162,40 @@ def read_group(spark: SparkSession, layout: SourceLayout, uris: list[str]) -> Da
     session credentials. The scan and write are still distributed across executors.
     """
     schema = StructType([StructField(name, StringType()) for name in layout.columns])
+    if mode == "PERMISSIVE":
+        schema = schema.add("_corrupt_record", StringType())
     reader = (
         spark.read.schema(schema)
         .option("header", True)
         .option("sep", layout.delimiter)
         .option("quote", '"')
         .option("escape", '"')
-        .option("mode", "DROPMALFORMED")
+        .option("mode", mode)
+        .option("columnNameOfCorruptRecord", "_corrupt_record")
         .option("encoding", "UTF-8")
     )
     frames = [reader.csv(to_s3a(uri)) for uri in uris]
     return core_columns(reduce(DataFrame.unionByName, frames))
 
 
+def read_layouts(
+    spark: SparkSession, groups: dict[SourceLayout, list[str]], *, mode: str = "DROPMALFORMED"
+) -> DataFrame:
+    return reduce(
+        DataFrame.unionByName,
+        (read_group(spark, layout, uris, mode=mode) for layout, uris in groups.items()),
+    )
+
+
+def partition_filter(months: list[str]) -> Column:
+    """Match YYYY-MM strings against the curated partition keys."""
+    year_month = F.concat_ws("-", F.col("year").cast("string"), F.lpad(F.col("month").cast("string"), 2, "0"))
+    return year_month.isin(months)
+
+
 def write_curated(spark: SparkSession, groups: dict[SourceLayout, list[str]], output_uri: str) -> None:
-    combined = reduce(DataFrame.unionByName, [read_group(spark, layout, uris) for layout, uris in groups.items()])
+    threshold = float(load_params("pipeline")["placeholder_freight_max_usd"])
+    combined = add_quality_flags(read_layouts(spark, groups), threshold)
     (combined.repartition("year", "month")
      .write.mode("overwrite").option("compression", "zstd")
      .partitionBy("year", "month").parquet(to_s3a(output_uri)))
@@ -209,7 +242,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         settings = load_settings()
-        output_uri = args.output or settings.imports_uri
+        output_uri = args.output or table_uri(settings, IMPORTS)
         return run(settings, args, output_uri)
     except (FileNotFoundError, ValueError, RuntimeError) as error:
         print(f"Spark ingest failed: {error}", file=sys.stderr)

@@ -7,7 +7,10 @@ from pathlib import Path
 import pytest
 from pyspark.sql import SparkSession
 
-from colombia_impo.pipeline.ingest_spark import SourceLayout, clean_num, core_columns, parse_layout, read_group
+from colombia_impo.common.tables import QUALITY_FLAG_COLUMNS
+from colombia_impo.pipeline.ingest_spark import (
+    SourceLayout, add_quality_flags, clean_num, core_columns, parse_layout, read_group, write_curated,
+)
 
 
 @pytest.fixture(scope="module")
@@ -34,6 +37,7 @@ def spark() -> SparkSession:
         (" -   ", None),
         ("", None),
         ("abc", None),
+        ("NaN", None),
         (None, None),
     ],
 )
@@ -70,6 +74,7 @@ def test_read_group_cleans_fields_and_drops_malformed_rows(spark: SparkSession, 
     assert (row.year, row.month, row.fech_year, row.fech_month) == (2024, "03", 2024, 3)
     assert (row.origin_country, row.hs2, row.entry_name) == ("023", "84", "CARTAGENA")
     assert (row.net_weight_kg, row.fob_usd, row.freight_usd) == (1547.1, 1291500.0, None)
+    assert read_group(spark, layout, [str(folder / "Marzo.csv")], mode="PERMISSIVE").count() == 2
 
 
 def test_core_columns_keeps_partition_keys_from_path(spark: SparkSession) -> None:
@@ -78,3 +83,34 @@ def test_core_columns_keeps_partition_keys_from_path(spark: SparkSession) -> Non
                                   "CODLUIN string, LUIN string, CUIDAEXP string, PNK string, VAFODO string, "
                                   "FLETE string")
     ).columns)
+
+
+def test_quality_flags_cover_nulls_and_the_placeholder_boundary(spark: SparkSession) -> None:
+    values = spark.createDataFrame(
+        [(1, 10.0, 25.0, 0.04), (13, 10.0, None, None), (None, 0.0, 25.0, 1.0), (12, 4.0, 1.0, 0.041)],
+        "fech_month int, net_weight_kg double, fob_usd double, freight_usd double",
+    )
+    actual = [tuple(row) for row in add_quality_flags(values, 0.04).select(*QUALITY_FLAG_COLUMNS).collect()]
+    assert actual == [(False, False, True), (True, True, False), (True, True, False), (False, False, False)]
+
+
+def test_write_curated_adds_flags_and_replaces_only_the_selected_month(spark: SparkSession, tmp_path: Path) -> None:
+    header = "FECH;PAISGEN;PAISPRO;VIATRANS;NABAN;CODLUIN;LUIN;CUIDAEXP;PNK;VAFODO;FLETE"
+    layout = parse_layout(header)
+    sources = []
+    for month in ("01_Enero", "02_Febrero"):
+        folder = tmp_path / "Impo_2024" / month
+        folder.mkdir(parents=True)
+        source = folder / "imports.csv"
+        source.write_text(f"{header}\n240{month[1]};23;249;1;8471300000;03;Cartagena;Shanghai;10;25;0.04\n", encoding="utf-8")
+        sources.append(str(source))
+
+    target = str(tmp_path / "curated")
+    spark.conf.set("spark.sql.sources.partitionOverwriteMode", "dynamic")
+    try:
+        write_curated(spark, {layout: sources}, target)
+        write_curated(spark, {layout: sources[:1]}, target)
+        rows = spark.read.parquet(target).select("month", "flag_placeholder_freight").orderBy("month").collect()
+    finally:
+        spark.conf.unset("spark.sql.sources.partitionOverwriteMode")
+    assert [tuple(row) for row in rows] == [(1, True), (2, True)]

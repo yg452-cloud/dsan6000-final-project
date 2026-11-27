@@ -70,7 +70,12 @@ def build_spark(
         .config("spark.sql.csv.parser.columnPruning.enabled", "false")
     )
     if event_log_dir:
-        builder = builder.config("spark.eventLog.enabled", "true").config("spark.eventLog.dir", event_log_dir)
+        builder = (
+            builder.config("spark.eventLog.enabled", "true")
+            .config("spark.eventLog.dir", event_log_dir)
+            .config("spark.eventLog.compress", "false")
+            .config("spark.eventLog.rolling.enabled", "false")
+        )
     for key, value in s3a_credential_conf(region).items():
         builder = builder.config(key, value)
     spark = builder.getOrCreate()
