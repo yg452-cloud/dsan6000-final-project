@@ -6,7 +6,7 @@ PySpark implementation of proposal steps 1–3.
 
 1. `build_manifest.py` lists the monthly import CSVs in the course bucket and fixes one file per month for 2012–2024 (`results/pipeline/impo_manifest.csv`).
 2. `ingest_spark.py` reads those CSVs from S3, normalises headers and numbers, adds the quality flags, and writes year/month-partitioned Parquet to `<CURATED_URI>imports_spark/`. It then counts rows and FOB per month from the written Parquet.
-3. `quality_report.py` counts flags by source month and writes the flagged records. `reconcile.py` reads the raw CSVs in permissive mode and compares monthly row counts and FOB totals with the Parquet. A missing month, different row count or relative FOB difference above `1e-9` yields exit code 2 and a row in the reconciliation CSV.
+3. `quality_report.py` counts flags by source month and writes the flagged records. `reconcile.py` reads the raw CSVs in permissive mode, counts malformed rows, and reports the original differences from Parquet. It also checks the monthly totals of well-formed records against the Parquet. A missing month or an unexplained count or FOB difference yields exit code 2.
 
 ## Run locally
 
@@ -19,12 +19,16 @@ Activate the shared DSAN 6000 environment first. PySpark 3.5 requires Java 8, 11
 
 ## Run on the EC2 Spark cluster
 
-1. From the project repository on the master, use the shared environment and install the project in editable mode. The PySpark version must match the standalone Spark cluster. Set `CURATED_URI` in `.env` to your own writable S3 prefix.
+1. From the project repository on the master, activate the shared course Python environment. Use Spark 3.5.7 on the master and every worker, and select Java 17. The package directory below lets the project use the shared course interpreter on a host that also runs HW07 with PySpark 4.3.0. Set `CURATED_URI` in `.env` to your own writable S3 prefix.
 
    ```bash
    source /home/ubuntu/.venvs/dsan6000/bin/activate
-   uv pip install --python "$(command -v python)" -r requirements.txt
-   uv pip install --python "$(command -v python)" -e .
+   runtime="$HOME/.local/share/dsan6000/spark-3.5.7"
+   uv pip install --python "$(command -v python)" --target "$runtime" pyspark==3.5.7
+   uv pip install --python "$(command -v python)" boto3 pandas pyyaml
+   export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+   export SPARK_HOME="$runtime/pyspark"
+   export PYTHONPATH="$runtime:$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
    ```
 
 2. The driver resolves credentials through the normal AWS chain. Use the Learner Lab instance profile where available, or set the current session credentials in `~/.aws/credentials` on the master.
@@ -53,7 +57,7 @@ Activate the shared DSAN 6000 environment first. PySpark 3.5 requires Java 8, 11
 ## Reading the results
 
 - Quality counts use the source partition month. Flags can overlap. The Parquet output keeps all flagged records by default, with one row per true reason and the original `source_file`.
-- Reconciliation uses the same numeric conversion on both sources. The permissive raw read retains malformed records when Spark can identify them. `rows_diff` is Parquet rows minus raw rows. Months with differences need investigation before handoff.
+- Reconciliation uses the same numeric conversion on both sources. The permissive raw read identifies malformed records and reports their count and parsed FOB separately. `rows_diff` is Parquet rows minus raw rows and `is_match` records whether the unadjusted totals agree. `is_reconciled` checks that the Parquet matches the well-formed rows and their FOB totals within a relative tolerance of `1e-9`.
 - The storage benchmark times the same annual freight-burden aggregation for both formats after assembling their DataFrames. The selected months and output row counts are recorded along with Spark task input bytes. Task metrics exclude driver-side listing and header reads. Use the values as measurements for that run.
 
 ## Known issues handled in the code

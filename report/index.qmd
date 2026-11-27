@@ -21,11 +21,13 @@ PySpark reads each CSV with its detected header and delimiter. It normalises dec
 
 The curated table records three Boolean flags for missing or nonpositive measurements, invalid declaration months, and freight at or below the configured placeholder cutoff. Flags can overlap. Monthly counts describe the curated records, and the flagged-records table contains one entry per record and reason. The shared analysis filter applies the declaration-date and positive-value criteria used by the benchmark and modeling stages.
 
-To reconcile the ingest, Spark reads the raw files in permissive mode and compares their monthly record counts and FOB totals with the curated partitions. The check uses the same numeric conversion on the two inputs. Missing partitions and differences in row counts or FOB totals are reported by month.
+To reconcile the ingest, Spark reads the raw files in permissive mode and applies the same numeric conversion on both inputs. The audit records the original monthly differences and the count and parsed FOB of malformed records. The well-formed subset must match the curated record count and FOB total, with a relative tolerance of `1e-9` for FOB.
 
 ### Spark execution and storage comparison
 
-The cluster run uses a standalone Spark master with EC2 workers. Each worker's completed and unsuccessful task attempts are taken from the ingest event log. The storage comparison runs the same annual freight-to-FOB aggregation for both formats over selected source months. It checks the returned ratios before comparing elapsed query time and executor input bytes.
+The standalone cluster used Spark 3.5.7 and Java 17. Each of the two EC2 worker hosts ran one executor with two CPU cores and 4 GiB of heap. The ingest event log records task attempts by executor, including attempts that failed before a retry succeeded.
+
+The storage comparison runs the same annual freight-to-FOB aggregation over the same source months for both formats. The pipeline checks that the returned ratios agree. Elapsed time measures the aggregation after the input DataFrames are assembled. Executor input bytes exclude driver-side listing and header reads.
 
 ```{python}
 #| echo: false
@@ -66,7 +68,16 @@ if quality:
     print()
 if reconciliation:
     matches = sum(row["is_match"].lower() == "true" for row in reconciliation)
-    print(f"Monthly reconciliation matched {matches:,} of {len(reconciliation):,} month totals.\n")
+    accounted = sum(row.get("is_reconciled", row["is_match"]).lower() == "true" for row in reconciliation)
+    print(f"Raw and curated totals matched directly in {matches:,} of {len(reconciliation):,} months. "
+          f"After accounting for malformed CSV rows, {accounted:,} months reconciled.\n")
+    for row in reconciliation:
+        dropped = int(float(row.get("malformed_rows") or "0"))
+        if dropped:
+            month = f"{int(row['year']):04d}-{int(row['month']):02d}"
+            fob = float(row["malformed_fob_usd"])
+            print(f"The ingest excluded {dropped:,} malformed records from {month}. "
+                  f"Their parsed FOB total was USD {fob:,.2f}.\n")
 if executors:
     worker_hosts = {
         row["host"]

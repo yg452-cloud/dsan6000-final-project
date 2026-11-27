@@ -125,6 +125,7 @@ def core_columns(df: DataFrame) -> DataFrame:
     """Select and clean the core fields used by the analysis."""
     fech = F.trim(F.col("FECH"))
     source = F.regexp_replace(F.input_file_name(), "^s3a://", "s3://")
+    malformed = [F.col("_corrupt_record").isNotNull().alias("malformed_csv")] if "_corrupt_record" in df.columns else []
     return df.select(
         (F.lit(2000) + F.substring(fech, 1, 2).cast("int")).alias("fech_year"),
         F.substring(fech, 3, 2).cast("int").alias("fech_month"),
@@ -139,6 +140,7 @@ def core_columns(df: DataFrame) -> DataFrame:
         clean_num(F.col("VAFODO")).alias("fob_usd"),
         clean_num(F.col("FLETE")).alias("freight_usd"),
         source.alias("source_file"),
+        *malformed,
     ).withColumn("year", F.regexp_extract("source_file", PATH_PARTITION_PATTERN, 1).cast("int")
     ).withColumn("month", F.regexp_extract("source_file", PATH_PARTITION_PATTERN, 2))
 

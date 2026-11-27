@@ -13,19 +13,6 @@ from colombia_impo.pipeline.ingest_spark import (
 )
 
 
-@pytest.fixture(scope="module")
-def spark() -> SparkSession:
-    session = (
-        SparkSession.builder.master("local[1]").appName("test-ingest")
-        .config("spark.sql.ansi.enabled", "false")
-        .config("spark.sql.csv.parser.columnPruning.enabled", "false")
-        .config("spark.ui.enabled", "false")
-        .getOrCreate()
-    )
-    yield session
-    session.stop()
-
-
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
@@ -74,7 +61,10 @@ def test_read_group_cleans_fields_and_drops_malformed_rows(spark: SparkSession, 
     assert (row.year, row.month, row.fech_year, row.fech_month) == (2024, "03", 2024, 3)
     assert (row.origin_country, row.hs2, row.entry_name) == ("023", "84", "CARTAGENA")
     assert (row.net_weight_kg, row.fob_usd, row.freight_usd) == (1547.1, 1291500.0, None)
-    assert read_group(spark, layout, [str(folder / "Marzo.csv")], mode="PERMISSIVE").count() == 2
+    permissive = read_group(spark, layout, [str(folder / "Marzo.csv")], mode="PERMISSIVE")
+    assert {tuple(row) for row in permissive.select("fob_usd", "malformed_csv").collect()} == {
+        (1291500.0, False), (None, True)
+    }
 
 
 def test_core_columns_keeps_partition_keys_from_path(spark: SparkSession) -> None:
