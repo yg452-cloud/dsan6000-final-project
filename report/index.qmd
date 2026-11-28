@@ -15,8 +15,101 @@ abstract: |
 
 ## Data and Pipeline {#sec-data}
 
-<!-- Owner: A. Source on S3, file manifest, cleaning rules, quality flags, reconciliation table,
-     Spark cluster evidence (executor table from results/pipeline/executor_evidence.csv). -->
+The input consists of Colombian import declaration records from the course S3 bucket. The manifest identifies one CSV per source month and records its object key, size, modification time, and ETag. Each output row represents a declaration record. A shipment can span several declarations.
+
+PySpark reads each CSV with its detected header and delimiter. It normalises decimal commas, removes missing-value sentinels from numeric fields, and keeps the source path for tracing individual records. It writes Zstandard-compressed Parquet partitioned by the year and month in the source path. The parsed declaration month is kept separately for analysis.
+
+The curated table records three Boolean flags for missing or nonpositive measurements, invalid declaration months, and freight at or below the configured placeholder cutoff. Flags can overlap. Monthly counts describe the curated records, and the flagged-records table contains one entry per record and reason. The shared analysis filter applies the declaration-date and positive-value criteria used by the benchmark and modeling stages.
+
+To reconcile the ingest, Spark reads the raw files in permissive mode and applies the same numeric conversion on both inputs. The audit records the original monthly differences and the count and parsed FOB of malformed records. The well-formed subset must match the curated record count and FOB total, with a relative tolerance of `1e-9` for FOB.
+
+### Spark execution and storage comparison
+
+The standalone cluster used Spark 3.5.7 and Java 17. Each of the two EC2 worker hosts ran one executor with two CPU cores and 4 GiB of heap. The ingest event log records task attempts by executor, including attempts that failed before a retry succeeded.
+
+The storage comparison runs the same annual freight-to-FOB aggregation over the same source months for both formats. The pipeline checks that the returned ratios agree. Elapsed time measures the aggregation after the input DataFrames are assembled. Executor input bytes exclude driver-side listing and header reads.
+
+```{python}
+#| echo: false
+#| output: asis
+
+from csv import DictReader
+from pathlib import Path
+
+results_dir = Path("../results/pipeline")
+
+
+def pipeline_rows(filename):
+    path = results_dir / filename
+    if not path.is_file():
+        return []
+    with path.open(encoding="utf-8", newline="") as handle:
+        return list(DictReader(handle))
+
+
+manifest = pipeline_rows("impo_manifest.csv")
+ingest = pipeline_rows("ingest_spark_log.csv")
+quality = pipeline_rows("quality_by_month.csv")
+reconciliation = pipeline_rows("reconciliation.csv")
+executors = pipeline_rows("executor_evidence.csv")
+storage = pipeline_rows("storage_benchmark.csv")
+
+if manifest:
+    gigabytes = sum(int(row["size_bytes"]) for row in manifest) / 1e9
+    print(f"The manifest covers {len(manifest):,} monthly source files ({gigabytes:.2f} GB of CSV).\n")
+if ingest:
+    declarations = sum(int(row["rows_loaded"]) for row in ingest)
+    print(f"The saved ingest log records {declarations:,} declarations across {len(ingest):,} months.\n")
+if quality:
+    print("| Quality flag | Records |\n|---|---:|")
+    for flag in ("flag_nonpositive_value", "flag_invalid_month", "flag_placeholder_freight"):
+        count = sum(int(row[flag]) for row in quality)
+        print(f"| `{flag}` | {count:,} |")
+    print()
+if reconciliation:
+    matches = sum(row["is_match"].lower() == "true" for row in reconciliation)
+    accounted = sum(row.get("is_reconciled", row["is_match"]).lower() == "true" for row in reconciliation)
+    print(f"Raw and curated totals matched directly in {matches:,} of {len(reconciliation):,} months. "
+          f"After accounting for malformed CSV rows, {accounted:,} months reconciled.\n")
+    for row in reconciliation:
+        dropped = int(float(row.get("malformed_rows") or "0"))
+        if dropped:
+            month = f"{int(row['year']):04d}-{int(row['month']):02d}"
+            fob = float(row["malformed_fob_usd"])
+            print(f"The ingest excluded {dropped:,} malformed records from {month}. "
+                  f"Their parsed FOB total was USD {fob:,.2f}.\n")
+if executors:
+    worker_hosts = {
+        row["host"]
+        for row in executors
+        if row["executor_id"] != "driver" and int(row["tasks"]) > int(row["failed_tasks"])
+    }
+    print(f"Successful tasks were recorded on {len(worker_hosts):,} worker hosts.\n")
+    print("| Executor | Task attempts | Unsuccessful attempts | Task seconds |\n|---|---:|---:|---:|")
+    for row in executors:
+        print(f"| {row['executor_id']} | {int(row['tasks']):,} | "
+              f"{int(row['failed_tasks']):,} | {float(row['task_seconds']):,.2f} |")
+    print()
+if storage:
+    print(f"Benchmarked source months {storage[0]['selected_months'].replace(' ', ', ')}.\n")
+    print("| Format | Query seconds | Executor input bytes |\n|---|---:|---:|")
+    for row in storage:
+        print(f"| {row['storage'].upper()} | {float(row['seconds']):,.2f} | {int(row['bytes_read']):,} |")
+    print()
+
+pending = [
+    label
+    for label, rows in (
+        ("quality counts", quality),
+        ("reconciliation", reconciliation),
+        ("executor evidence", executors),
+        ("storage comparison", storage),
+    )
+    if not rows
+]
+if pending:
+    print(f"*Pending run outputs include {', '.join(pending)}.*")
+```
 
 ## Cost Benchmarks (RQ1) {#sec-benchmark}
 

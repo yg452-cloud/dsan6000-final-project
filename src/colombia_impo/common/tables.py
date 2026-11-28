@@ -36,13 +36,13 @@ ALL_TABLES = (
 )
 
 # Columns of IMPORTS (see docs/DATA_DICTIONARY.md)
+QUALITY_FLAG_COLUMNS = ("flag_nonpositive_value", "flag_invalid_month", "flag_placeholder_freight")
 IMPORT_COLUMNS = (
     "fech_year", "fech_month", "origin_country", "dispatch_country", "transport_mode",
     "entry_code", "entry_name", "exporter_city", "hs2", "net_weight_kg", "fob_usd",
-    "freight_usd", "source_file",
+    "freight_usd", "source_file", *QUALITY_FLAG_COLUMNS,
 )
 PARTITION_COLUMNS = ("year", "month")
-QUALITY_FLAG_COLUMNS = ("flag_nonpositive_value", "flag_invalid_month", "flag_placeholder_freight")
 
 
 def table_uri(settings: Settings, table: str) -> str:

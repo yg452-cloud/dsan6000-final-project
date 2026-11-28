@@ -1,15 +1,39 @@
 """Tests for quality_report (owner A)."""
 
-import pytest
+from pyspark.sql import SparkSession
 
-pytestmark = pytest.mark.skip(reason="stub: A removes this when quality_report is written")
-
-
-def test_flag_counts_by_month_counts_each_flag() -> None:
-    """Three rows in one month, one with each flag -> rows=3 and each flag count=1."""
-    ...
+from colombia_impo.common.tables import QUALITY_FLAG_COLUMNS
+from colombia_impo.pipeline.quality_report import flag_counts_by_month, flagged_records
 
 
-def test_flagged_records_respects_limit_and_names_reason() -> None:
-    """With limit_per_flag=1 each flag returns one row whose `flag` column names the reason."""
-    ...
+SCHEMA = "year int, month int, source_file string, " + ", ".join(f"{flag} boolean" for flag in QUALITY_FLAG_COLUMNS)
+
+
+def test_flag_counts_by_month_counts_each_flag(spark: SparkSession) -> None:
+    data = spark.createDataFrame(
+        [
+            (2024, 1, "a.csv", True, False, False),
+            (2024, 1, "a.csv", False, True, True),
+            (2024, 2, "b.csv", False, None, False),
+        ],
+        SCHEMA,
+    )
+    assert [tuple(row) for row in flag_counts_by_month(data).collect()] == [(2024, 1, 2, 1, 1, 1), (2024, 2, 1, 0, 0, 0)]
+
+
+def test_flagged_records_respects_limit_and_names_reason(spark: SparkSession) -> None:
+    data = spark.createDataFrame(
+        [
+            (2024, 1, "a.csv", True, False, False),
+            (2024, 1, "b.csv", True, True, True),
+            (2024, 1, "c.csv", False, False, False),
+        ],
+        SCHEMA,
+    )
+    capped = flagged_records(data, limit_per_flag=1).select("source_file", "flag").collect()
+    assert {tuple(row) for row in capped} == {
+        ("a.csv", "flag_nonpositive_value"),
+        ("b.csv", "flag_invalid_month"),
+        ("b.csv", "flag_placeholder_freight"),
+    }
+    assert flagged_records(data, limit_per_flag=None).count() == 4
