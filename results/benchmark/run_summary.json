@@ -1,7 +1,7 @@
 {
   "status": "validated",
-  "input_uri": "s3://dsan6000-jt1573/colombia-impo/curated/imports_spark/",
-  "output_uri": "s3://dsan6000-jt1573/colombia-impo/curated/benchmark/",
+  "input_uri": "s3://dsan6000-yg452/colombia-impo/curated/imports_spark/",
+  "output_uri": "s3://dsan6000-yg452/colombia-impo/curated/benchmark/",
   "raw_rows": 41520203,
   "eligible_rows": 41380303,
   "years": [
@@ -11,17 +11,17 @@
   "result_rows": {
     "trend_monthly": 156,
     "trend_annual": 13,
-    "group_burden": 452,
+    "group_burden": 443,
     "fixed_basket": 13
   },
   "group_rows_by_level": {
     "entry_code": 47,
-    "hs2": 106,
+    "hs2": 97,
     "origin_country": 291,
     "transport_mode": 8
   },
   "base_year": 2019,
-  "minimum_fixed_basket_coverage": 0.9984420645717828,
+  "minimum_fixed_basket_coverage": 0.9984420645717816,
   "median_method": "Spark percentile_approx, p=0.5, accuracy=10000; observed approximate quantile, not interpolated",
   "local_tests_passed": 91,
   "applications": [
@@ -52,5 +52,12 @@
     "metrics.py": "43c3ab6b937c09c8659da9732bb88a5adcad338cf2404fb8f21092e46dd0a57d",
     "trends.py": "9923b2b61184d266e37828b55b8878c36ad4a0a0f2f4335debb379db7d750eea",
     "group_compare.py": "9fd573c83937c102a33767a0d75fd8add55ac59d71811a888223b2bfd74cd220"
+  },
+  "hs2_fix_rerun": {
+    "reason": "2023-07 NABAN codes are formatted like 8.409.993.000,00, which produced invalid hs2 groups; fixed in d91da4f and re-ingested",
+    "benchmark_application_id": "app-20261128185255-0003",
+    "benchmark_minutes": 9.4,
+    "finished_utc": "2026-11-28",
+    "note": "Result CSVs and the fields above come from this rerun. applications, benchmark_seconds, finished_utc and spark_evidence/ describe the original run by B."
   }
 }
