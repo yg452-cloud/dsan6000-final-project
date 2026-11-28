@@ -54,6 +54,27 @@ Activate the shared DSAN 6000 environment first. PySpark 3.5 requires Java 8, 11
 
 5. Add the Spark application ID, cluster resources, timestamps, and shutdown status to `CLOUD_USAGE_LOG.md`. For distributed-run evidence, check that at least two distinct worker hosts have successful tasks.
 
+## Modeling and review on the cluster (owner C)
+
+These steps read `imports_spark/` and the saved models from `CURATED_URI`, so they only need the
+master environment from step 1 above. Run them in order from the project directory on the master:
+
+```bash
+master='spark://<master-private-ip>:7077'
+events="$(mktemp -d /tmp/colombia-impo-events.XXXXXX)"
+python -m colombia_impo.modeling.train --master "$master" --event-log-dir "file://${events}"
+python -m colombia_impo.modeling.evaluate --split validation --master "$master" --event-log-dir "file://${events}"
+python -m colombia_impo.modeling.evaluate --split holdout --master "$master" --event-log-dir "file://${events}"
+python -m colombia_impo.review.calibrate --master "$master" --event-log-dir "file://${events}"
+python -m colombia_impo.review.score --year 2024 --master "$master" --event-log-dir "file://${events}"
+```
+
+`calibrate` needs the validation predictions, and `score` needs the thresholds, so rerun both
+after retraining. Change `rule_version` in `configs/review.yaml` whenever the model or a review
+setting changes; `score` refuses thresholds with a different version. `score --months 2024-11`
+rewrites only that month's review list. The 2026-11-28 run took about 2–7 minutes per step on two
+t3.large workers; see `CLOUD_USAGE_LOG.md`.
+
 ## Reading the results
 
 - Quality counts use the source partition month. Flags can overlap. The Parquet output keeps all flagged records by default, with one row per true reason and the original `source_file`.
@@ -76,3 +97,8 @@ Activate the shared DSAN 6000 environment first. PySpark 3.5 requires Java 8, 11
 | CSV–Parquet reconciliation | `results/pipeline/reconciliation.csv` |
 | Executor task and failure counts | `results/pipeline/executor_evidence.csv` |
 | CSV–Parquet query time and input bytes | `results/pipeline/storage_benchmark.csv` |
+| Baseline and logistics models | `<CURATED_URI>models/baseline/`, `<CURATED_URI>models/logistics/` |
+| Predictions and error tables | `<CURATED_URI>predictions/model=/year=/` and `results/modeling/errors_<split>_<group>.csv` |
+| Review thresholds | `<CURATED_URI>review/thresholds/` and `results/review/thresholds.csv` |
+| Review list and monthly summary | `<CURATED_URI>review_list/year=/month=/` and `results/review/review_summary_<months>.csv` |
+| Executor task counts for C's runs | `results/modeling/spark_evidence/`, `results/review/spark_evidence/` |

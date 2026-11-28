@@ -13,7 +13,7 @@ Code version: `src/colombia_impo/common/tables.py`. All tables are Parquet under
 | `BENCHMARK_GROUPS` | `benchmark/group_burden/level=/` | B | app, review | level, group keys, metrics, fob_share, is_sparse |
 | `BENCHMARK_FIXED_BASKET` | `benchmark/fixed_basket/` | B | report | fech_year, fixed_basket_burden, actual_burden, covered_weight |
 | `MODEL_BASELINE`, `MODEL_LOGISTICS` | `models/baseline/`, `models/logistics/` | C | review, D | Spark PipelineModel |
-| `PREDICTIONS` | `predictions/model=/year=/` | C | review | label, prediction, residual |
+| `PREDICTIONS` | `predictions/model=/year=/` | C | review | source_file, fech_year, fech_month, group keys, fob_usd, net_weight_kg, freight_usd, quality flags, label, prediction, residual |
 | `REVIEW_THRESHOLDS` | `review/thresholds/` | C | review, D | level, group keys, records, threshold, rule_version |
 | `REVIEW_LIST` | `review_list/year=/month=/` | C, D | app | see `review/score.py` |
 | `REGISTRY` | `registry/` | D | D | see `incremental/registry.py` |
@@ -44,3 +44,33 @@ is the sum of the original base weights represented in that year. No overlap
 produces a null fixed burden and coverage zero. `actual_burden` always includes
 all eligible groups in the year, including groups absent from the base year.
 The CLI requires a nonempty base year and refreshes the complete benchmark tables.
+
+
+## Modeling and review contract
+
+The label is `log1p(freight_usd)`; `prediction` and `residual = label - prediction` are on the
+same log scale. `modeling.dataset.split_by_year` applies `common.sample.eligible()` and splits by
+declaration year (`fech_year`): 2022 train, 2023 validation, 2024 holdout (`configs/modeling.yaml`).
+Both saved models are full `PipelineModel`s, preprocessing included. The baseline uses
+`log_fob` and `log_weight`; the logistics model adds the categorical features in the config.
+Categories unseen in training map to an "unknown" level, and a small ridge (`reg_param`) keeps
+their predictions finite and near the average.
+
+`evaluate --split validation|holdout` rewrites only that split's `model=/year=` partitions of
+`PREDICTIONS`. A sparse channel is an `hs2 × origin_country × transport_mode` combination with
+fewer than 30 training-year records.
+
+`REVIEW_THRESHOLDS` holds the residual quantile (`threshold_quantile`) per comparable group for
+every `group_fallback` level, fitted on the logistics predictions for `calibration_years`. `level`
+names the keys joined by `+` (e.g. `hs2+transport_mode`); keys unused at a level are null. Groups
+below `min_group_records` are left out.
+
+`review.score.score_months(spark, settings, [(year, month), ...])` scores the given **source**
+months of `IMPORTS` (the `year=/month=` partitions that `ingest_spark --months` rewrites) with the
+frozen logistics model and thresholds, overwrites those `REVIEW_LIST` partitions and returns the
+number of rows listed. It never retrains and fails if the stored `rule_version` differs from
+`configs/review.yaml`. Each record takes the finest fallback level that has a threshold; records
+with none are not listed. A record is listed when `residual > threshold`. `REVIEW_LIST` columns:
+`source_file`, `year`, `month`, `hs2`, `origin_country`, `transport_mode`, `freight_usd`,
+`predicted_freight_usd` (`expm1(prediction)`), `residual`, `threshold`, `level`, `group_records`,
+the three quality flags, and `rule_version`. A listed record is one to review, not a fraud label.
