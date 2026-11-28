@@ -1,19 +1,17 @@
-"""Monthly and annual freight burden trends.
-
-Owner: B | Proposal step: 4, layer 1 (trends)
-Reads: eligible IMPORTS rows
-"""
+"""Monthly and annual freight burden trends over eligible imports (owner B)."""
 
 from __future__ import annotations
 
 from pyspark.sql import DataFrame
 
+from colombia_impo.benchmark.metrics import burden_metrics
+
 
 def monthly_trend(df: DataFrame) -> DataFrame:
-    """burden_metrics by (fech_year, fech_month), ordered by time."""
-    raise NotImplementedError("B: monthly_trend")
+    """Return one metrics row per declaration year/month, ordered by time."""
+    return burden_metrics(df, ["fech_year", "fech_month"]).orderBy("fech_year", "fech_month")
 
 
 def annual_trend(df: DataFrame) -> DataFrame:
-    """burden_metrics by fech_year; should reproduce the proposal's 2019-2024 overall burdens."""
-    raise NotImplementedError("B: annual_trend")
+    """Recompute annual metrics from records, rather than averaging months."""
+    return burden_metrics(df, ["fech_year"]).orderBy("fech_year")

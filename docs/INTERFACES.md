@@ -21,3 +21,26 @@ Code version: `src/colombia_impo/common/tables.py`. All tables are Parquet under
 "metrics" = records, fob_usd, freight_usd, net_weight_kg, overall_burden, freight_per_kg, median_record_burden (definitions in `benchmark/metrics.py`).
 
 The full ingest adds the flag schema to all monthly partitions. For month-level updates, `pipeline.ingest_spark --months YYYY-MM` replaces the selected partitions and writes their row counts to `results/pipeline/ingest_spark_log.csv`. Use `common.sample.eligible()` for benchmark and modeling inputs.
+
+
+## Benchmark calculation contract
+
+B's `build_all(imports)` returns the four `BENCHMARK_*` DataFrames. It applies
+`common.sample.eligible()` and does not write data or stop the caller's Spark
+session. Trend tables use declaration dates (`fech_year`, `fech_month`), not source
+partitions. Group tables are pooled over the eligible study period and include
+all grouping columns, with nulls for columns not used at that `level`.
+
+`overall_burden` and `freight_per_kg` are ratios of sums. `median_record_burden`
+is Spark's approximate 50th percentile of individual freight/FOB ratios, using
+`percentile_approx(..., 0.5, 10000)`. Its rank-error parameter is 1/10000; it is
+not a relative value error bound or an interpolated even-sample median. Zero denominators produce
+null ratios. `fob_share` is a fraction of the total eligible FOB within each
+level; `is_sparse` uses the configured record threshold.
+
+`fixed_basket_burden` is the weighted mean of group burdens, using base-year FOB
+weights renormalized over groups observed in the target year. `covered_weight`
+is the sum of the original base weights represented in that year. No overlap
+produces a null fixed burden and coverage zero. `actual_burden` always includes
+all eligible groups in the year, including groups absent from the base year.
+The CLI requires a nonempty base year and refreshes the complete benchmark tables.
