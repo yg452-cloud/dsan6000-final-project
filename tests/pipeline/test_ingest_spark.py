@@ -9,8 +9,29 @@ from pyspark.sql import SparkSession
 
 from colombia_impo.common.tables import QUALITY_FLAG_COLUMNS
 from colombia_impo.pipeline.ingest_spark import (
-    SourceLayout, add_quality_flags, clean_num, core_columns, parse_layout, read_group, write_curated,
+    SourceLayout, add_quality_flags, clean_num, core_columns, hs2_from_naban, parse_layout, read_group,
+    write_curated,
 )
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("8471300000", "84"),
+        ("406904000", "04"),
+        (" 0101210000 ", "01"),
+        ("8.409.993.000,00", "84"),  # 2023-07 exports NABAN with thousands separators
+        ("406.100.000,00", "04"),
+        ("", None),
+        (" ", None),
+        (None, None),
+    ],
+)
+def test_hs2_from_naban_handles_plain_and_formatted_codes(
+    spark: SparkSession, raw: str | None, expected: str | None
+) -> None:
+    df = spark.createDataFrame([(raw,)], "naban string")
+    assert df.select(hs2_from_naban(df.naban).alias("hs2")).first().hs2 == expected
 
 
 @pytest.mark.parametrize(

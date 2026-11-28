@@ -121,6 +121,17 @@ def clean_num(column: Column) -> Column:
     return F.when(F.isnan(parsed) | (F.abs(parsed) > SENTINEL_LIMIT), F.lit(None)).otherwise(parsed)
 
 
+def hs2_from_naban(column: Column) -> Column:
+    """First two digits of the 10-digit tariff code; null when the code is empty.
+
+    Most months store NABAN as plain digits with leading zeros dropped (406904000).
+    2023-07 stores it as a formatted number (8.409.993.000,00), so the decimal part
+    and separators are removed before padding back to 10 digits.
+    """
+    digits = F.regexp_replace(F.regexp_replace(F.trim(column), r",\d*$", ""), r"\D", "")
+    return F.when(digits != "", F.substring(F.lpad(digits, 10, "0"), 1, 2))
+
+
 def core_columns(df: DataFrame) -> DataFrame:
     """Select and clean the core fields used by the analysis."""
     fech = F.trim(F.col("FECH"))
@@ -135,7 +146,7 @@ def core_columns(df: DataFrame) -> DataFrame:
         F.upper(F.trim(F.col("CODLUIN"))).alias("entry_code"),
         F.upper(F.trim(F.col("LUIN"))).alias("entry_name"),
         F.upper(F.trim(F.col("CUIDAEXP"))).alias("exporter_city"),
-        F.substring(F.lpad(F.trim(F.col("NABAN")), 10, "0"), 1, 2).alias("hs2"),
+        hs2_from_naban(F.col("NABAN")).alias("hs2"),
         clean_num(F.col("PNK")).alias("net_weight_kg"),
         clean_num(F.col("VAFODO")).alias("fob_usd"),
         clean_num(F.col("FLETE")).alias("freight_usd"),

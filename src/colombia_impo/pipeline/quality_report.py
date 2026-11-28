@@ -19,14 +19,22 @@ from colombia_impo.common.tables import IMPORTS, PARTITION_COLUMNS, QUALITY_FLAG
 from colombia_impo.pipeline.ingest_spark import LOG_DIR
 
 
+VALID_HS2_PATTERN = r"^(0[1-9]|[1-9][0-9])$"  # HS chapters 01-99
+
+
 def flag_counts_by_month(df: DataFrame) -> DataFrame:
-    """Return one row per (year, month): rows, then one count column per QUALITY_FLAG_COLUMNS entry.
+    """Return one row per (year, month): rows, one count per QUALITY_FLAG_COLUMNS entry, invalid_hs2.
 
     Example output columns: year, month, rows, flag_nonpositive_value, flag_invalid_month,
-    flag_placeholder_freight.
+    flag_placeholder_freight, invalid_hs2. invalid_hs2 counts null or non-chapter codes and is
+    a report-only check; it is not a column of IMPORTS.
     """
     counts = [F.count(F.when(F.col(flag), 1)).alias(flag) for flag in QUALITY_FLAG_COLUMNS]
-    return df.groupBy(*PARTITION_COLUMNS).agg(F.count("*").alias("rows"), *counts).orderBy(*PARTITION_COLUMNS)
+    is_valid_hs2 = F.coalesce(F.col("hs2").rlike(VALID_HS2_PATTERN), F.lit(False))
+    invalid_hs2 = F.count(F.when(~is_valid_hs2, 1)).alias("invalid_hs2")
+    return df.groupBy(*PARTITION_COLUMNS).agg(
+        F.count("*").alias("rows"), *counts, invalid_hs2
+    ).orderBy(*PARTITION_COLUMNS)
 
 
 def flagged_records(df: DataFrame, limit_per_flag: int | None = 1000) -> DataFrame:
