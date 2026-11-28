@@ -63,3 +63,39 @@ python -m pytest                                              # tests
 On the EC2 cluster add `--master spark://<master-private-ip>:7077` (see `docs/SPARK_PIPELINE.md`).
 
 Render the report with `quarto render report` from an environment with Jupyter installed. The Data and Pipeline section reads the small CSVs in `results/pipeline/`.
+
+
+## Part B cost benchmarks
+
+Run the benchmarks against A's curated Parquet, not the course raw CSV prefix.
+Set `CURATED_URI` to your writable analysis prefix. By default the command reads
+its `imports_spark/` table. To reuse A's readable table in a different bucket,
+pass `--input s3://<A-bucket>/<prefix>/imports_spark/`; the four `benchmark/`
+outputs still go to your own `CURATED_URI`. No EC2 resources are created by
+this command.
+
+```bash
+python -m colombia_impo.benchmark.build_benchmarks --master spark://<master-private-ip>:7077
+```
+
+The entry point writes `trend_monthly.csv`, `trend_annual.csv`, `group_burden.csv`
+and `fixed_basket.csv` to `results/benchmark/`, as well as the corresponding S3
+tables. The report reads these small CSVs. D can call `build_all(imports)` to
+obtain the same four lazy DataFrames without starting a session or writing files.
+
+Group comparisons pool the eligible study period, retain null category groups,
+and mark support below `min_group_records` as sparse. FOB shares are fractions
+within each grouping level; do not sum shares across different levels. The record
+burden median uses Spark `percentile_approx` with accuracy 10000; its rank-error
+parameter is 1/10000, not a bound on relative value error. This observed quantile
+does not interpolate the two middle values in even samples. All sums and burden
+ratios remain exact aggregations. When
+reading the CSV copies, specify string dtypes for grouping codes to preserve
+leading zeros; the S3 Parquet tables already retain those types.
+
+The fixed basket uses the configured base year's HS2 × mode FOB shares. If a
+base group is absent in another year, the index renormalizes the weights of the
+remaining groups and reports their original sum as `covered_weight`. A year with
+no overlap has a null index and zero coverage. A missing base year stops the CLI
+before any output is written. Changing coverage and within-group composition
+limit interpretation: this is a sensitivity check, not a causal price index.

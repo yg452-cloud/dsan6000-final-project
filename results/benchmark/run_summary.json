@@ -1,0 +1,56 @@
+{
+  "status": "validated",
+  "input_uri": "s3://dsan6000-jt1573/colombia-impo/curated/imports_spark/",
+  "output_uri": "s3://dsan6000-jt1573/colombia-impo/curated/benchmark/",
+  "raw_rows": 41520203,
+  "eligible_rows": 41380303,
+  "years": [
+    2012,
+    2024
+  ],
+  "result_rows": {
+    "trend_monthly": 156,
+    "trend_annual": 13,
+    "group_burden": 452,
+    "fixed_basket": 13
+  },
+  "group_rows_by_level": {
+    "entry_code": 47,
+    "hs2": 106,
+    "origin_country": 291,
+    "transport_mode": 8
+  },
+  "base_year": 2019,
+  "minimum_fixed_basket_coverage": 0.9984420645717828,
+  "median_method": "Spark percentile_approx, p=0.5, accuracy=10000; observed approximate quantile, not interpolated",
+  "local_tests_passed": 91,
+  "applications": [
+    {
+      "stage": "input_ingest",
+      "application_id": "app-20261128014516-0000",
+      "successful_worker_hosts": 2,
+      "successful_tasks": 662,
+      "failed_task_attempts": 2
+    },
+    {
+      "stage": "benchmarks",
+      "application_id": "app-20261128023321-0000",
+      "successful_worker_hosts": 2,
+      "successful_tasks": 424,
+      "failed_task_attempts": 1
+    }
+  ],
+  "benchmark_seconds": 331.63158711000005,
+  "finished_utc": "2026-11-28T02:39:13Z",
+  "prior_attempts": "Two exact-median implementations exceeded small-executor memory; stopped; their temporary workers were terminated. Curated imports were reused.",
+  "temporary_workers_terminated": 6,
+  "original_master_preserved": true,
+  "source_sha256": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "fixed_basket.py": "3d409ee8d78cff086097db82430df0100d34a2934af944c82afe92d41081d8fc",
+    "build_benchmarks.py": "f8926d376848169723515a4377a72ef35715460567f946af7739b301cc8434b6",
+    "metrics.py": "43c3ab6b937c09c8659da9732bb88a5adcad338cf2404fb8f21092e46dd0a57d",
+    "trends.py": "9923b2b61184d266e37828b55b8878c36ad4a0a0f2f4335debb379db7d750eea",
+    "group_compare.py": "9fd573c83937c102a33767a0d75fd8add55ac59d71811a888223b2bfd74cd220"
+  }
+}
