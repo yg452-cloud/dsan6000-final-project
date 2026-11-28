@@ -1,9 +1,10 @@
-# Review scoring rules (owner C with B). Bump rule_version whenever a value changes.
+# Review scoring rules (owner C; group levels agreed with B). Bump rule_version whenever a value changes.
 rule_version: v1
 calibration_years: [2023]
 threshold_quantile: 0.99            # residual quantile within a comparable group
-min_group_records: 30
-group_fallback:                     # try each level in order until support is enough
-  - [origin_country, entry_code, transport_mode]
+min_group_records: 30               # same support rule as configs/benchmark.yaml
+group_fallback:                     # finest to coarsest; first level with enough records wins
+  - [hs2, origin_country, transport_mode]
   - [hs2, transport_mode]
-  - [transport_mode]
+  - [hs2]
+  - [transport_mode]               # always well supported; catches the rest
