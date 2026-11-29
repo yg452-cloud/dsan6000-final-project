@@ -24,7 +24,7 @@ from colombia_impo.common.params import load_params
 from colombia_impo.common.sample import eligible
 from colombia_impo.common.spark_session import build_spark, to_s3a
 from colombia_impo.common.tables import (
-    IMPORTS, MODEL_LOGISTICS, QUALITY_FLAG_COLUMNS, REVIEW_LIST, REVIEW_THRESHOLDS, table_uri,
+    IMPORTS, MODEL_LOGISTICS, REVIEW_COLUMNS, REVIEW_LIST, REVIEW_THRESHOLDS, table_uri,
 )
 from colombia_impo.modeling.dataset import add_model_columns
 from colombia_impo.modeling.evaluate import predict
@@ -32,11 +32,6 @@ from colombia_impo.review.calibrate import REVIEW_MODEL, level_name
 
 OUTPUT_DIR = PROJECT_ROOT / "results" / "review"
 MONTH_PATTERN = re.compile(r"^(\d{4})-(\d{2})$")
-REVIEW_COLUMNS = (
-    "source_file", "year", "month", "hs2", "origin_country", "transport_mode",
-    "freight_usd", "predicted_freight_usd", "residual", "threshold", "level", "group_records",
-    *QUALITY_FLAG_COLUMNS, "rule_version",
-)
 
 
 def assign_thresholds(predictions: DataFrame, thresholds: DataFrame,
@@ -106,9 +101,12 @@ def score_months(spark: SparkSession, settings: Settings, months: Sequence[tuple
     predictions = predict(model, add_model_columns(eligible(imports)), REVIEW_MODEL)
     listed = review_list(assign_thresholds(predictions, thresholds, params["group_fallback"])).cache()
     try:
-        (listed.write.mode("overwrite").option("partitionOverwriteMode", "dynamic")
-         .option("compression", "zstd").partitionBy("year", "month")
-         .parquet(to_s3a(table_uri(settings, REVIEW_LIST))))
+        # Dynamic overwrite skips empty partitions, leaving stale listings on a retry.
+        root = to_s3a(table_uri(settings, REVIEW_LIST))
+        for year, month in sorted(set(months)):
+            partition = listed.where((F.col("year") == year) & (F.col("month") == month))
+            (partition.drop("year", "month").write.mode("overwrite").option("compression", "zstd")
+             .parquet(f"{root}year={year}/month={month}"))
         write_summary(listed, months)
         return listed.count()
     finally:
