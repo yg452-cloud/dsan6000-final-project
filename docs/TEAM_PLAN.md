@@ -164,7 +164,7 @@ Small CSV copies of each table also go to `results/benchmark/` for the report.
 | `REVIEW_THRESHOLDS` | `review/thresholds` | Threshold per comparable group |
 | `REVIEW_LIST` | `review_list` (partitioned by `year=/month=`) | Review list |
 
-Review list columns: `source_file`, `year`, `month`, `freight_usd`, `predicted_freight_usd`, `residual`, `threshold`, `level`, `group_records`, the quality flag columns, `rule_version`. Evaluation results are saved as small CSVs in `results/modeling/`.
+Review list columns: `source_file`, `year`, `month`, `hs2`, `origin_country`, `transport_mode`, `freight_usd`, `predicted_freight_usd`, `residual`, `threshold`, `level`, `group_records`, the quality flag columns, `rule_version`. Evaluation results are saved as small CSVs in `results/modeling/`.
 
 **Interfaces**
 - Upstream: A's `imports_spark/` and `sample.eligible()`; B's group levels and fallback order
@@ -206,7 +206,7 @@ D calls the entry points below without changing their code; if one does not meet
 |---|---|---|---|
 | `ingest_spark`, `--months YYYY-MM` | A | Given month | Overwrites that month's partition in `imports_spark/`; returns rows written |
 | `build_benchmarks.build_all(imports)` | B | `imports_spark/` data | Benchmark tables (`dict[str, DataFrame]`) |
-| `review.score`, `--months YYYY-MM` | C | Given month | Overwrites that month's partition in `review_list/`; returns rows listed |
+| `review.score.score_months` | C | Eligible rows for the given source month and frozen artifacts | Replaces the selected review partition and returns the listed count to D |
 
 The app reads B's `benchmark/` and C's `review_list/`. Before those tables exist, build mock data with the column names in `tables.py` and develop the pages against it.
 

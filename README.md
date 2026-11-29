@@ -99,3 +99,51 @@ remaining groups and reports their original sum as `covered_weight`. A year with
 no overlap has a null index and zero coverage. A missing base year stops the CLI
 before any output is written. Changing coverage and within-group composition
 limit interpretation: this is a sensitivity check, not a causal price index.
+
+## Part D monthly update and dashboard
+
+The dashboard can run immediately with B's published benchmarks and C's monthly review summary from this checkout.
+Select **Repository snapshot** in the sidebar or start it in that mode.
+
+```bash
+DASHBOARD_SOURCE=snapshot streamlit run app/Home.py
+python -m pytest -q tests/incremental
+```
+
+The default **Live S3 tables** source queries the Parquet tables under `CURATED_URI`
+with DuckDB and the AWS credential chain. DuckDB needs its `httpfs` and `aws`
+extensions for S3. Each query is cached for 60 seconds. **Refresh data** clears
+the cache immediately. The Review List snapshot shows monthly counts and freight totals by fallback level from C's
+2024 cluster run. Live mode reads individual declarations and supports transport-mode filtering.
+
+For the November arrival demo, use a fresh writable prefix in `.env`. Seed it
+with A's history through October and C's published frozen model and threshold Parquet. With `A_CURATED`, `C_CURATED` and `CURATED_URI` exported
+as S3 prefixes ending in a slash, the following commands prepare that prefix.
+
+```bash
+aws s3 sync "${A_CURATED}imports_spark/" "${CURATED_URI}imports_spark/" \
+  --exclude 'year=2024/month=11/*' --exclude 'year=2024/month=12/*'
+aws s3 sync "${C_CURATED}models/logistics/" "${CURATED_URI}models/logistics/"
+aws s3 sync "${C_CURATED}review/thresholds/" "${CURATED_URI}review/thresholds/"
+python -m colombia_impo.incremental.update_month --month 2024-11
+streamlit run app/Home.py
+# In a second terminal, with the same environment:
+python -m colombia_impo.incremental.update_month --month 2024-11
+```
+
+The first command to update November reports cleaned and listed row counts after
+all writes succeed. The second prints `skipped` for the same source URI and ETag.
+Use `--force` after a rule change and `--master spark://HOST:7077` for an
+existing cluster. Run one updater at a time per output prefix because benchmark
+tables are shared across months. A failed stage is recorded and the next run
+rebuilds its outputs. D calls C's `review.score.score_months` with a single source month. It uses the frozen
+model and verifies the stored rule version before publishing the review partition.
+
+For Airflow, install the project and its dependencies in the worker environment
+and place `dags/monthly_update_dag.py` in its DAG folder. The manual DAG accepts
+`month`, `force` and `master`. Its five tasks pass the source version and counts
+through XCom. The DAG was exercised with Airflow 2.11.0.
+
+```bash
+airflow dags trigger colombia_impo_monthly_update --conf '{"month":"2024-11","force":false}'
+```

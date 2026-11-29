@@ -126,7 +126,33 @@ if pending:
 
 ## Incremental Update and Query Prototype {#sec-system}
 
-<!-- Owner: D. Registry, one-month update demo, Airflow DAG, Streamlit screenshots. -->
+The demonstration treats the November 2024 source file as a new arrival. The
+updater reads its current S3 ETag and appends a start event. A's cleaning rules
+replace only the November source partition. B's benchmarks then refresh from
+the complete curated history, including November. The scoring stage selects
+eligible November declarations and passes them to C's frozen logistics model
+and calibrated thresholds. After the review partition is written and the source
+version is rechecked, the registry records success and both row counts.
+
+A second run skips a successful source version before starting Spark. A failed
+attempt remains eligible for retry. The manual Airflow DAG uses the same five
+steps as the command-line runner. Local Spark tests exercised partition
+replacement, failure recovery, repeat detection and an empty review result.
+Airflow tests exercised task failure, a successful retry and a skipped repeat
+using test doubles for the external work.
+
+The dashboard queries annual trends, group benchmarks and the monthly review
+list with DuckDB. The first two screenshots use B's published repository
+snapshot. The third shows the November summary from C's 2024 cluster run. Live mode
+reads the record-level review Parquet and supports transport-mode filtering. D's local
+integration test loads a saved Spark logistics pipeline fitted on a small test dataset.
+A separate November update against the demonstration S3 prefix remains to be verified.
+
+![Annual freight as a share of declared FOB value and group benchmarks from B's published results.](figures/cost_overview.png){#fig-dashboard-overview}
+
+![The comparable-group view shows declaration count and freight burden for HS2 group 84.](figures/comparable_groups.png){#fig-dashboard-groups}
+
+![November review counts and freight totals by comparison level from C's published results.](figures/review_summary.png){#fig-dashboard-review}
 
 ## Limitations {#sec-limits}
 
@@ -138,4 +164,24 @@ if pending:
 
 ## Reproducibility {#sec-repro}
 
-<!-- Owner: D. Commands from README.md, configs/ versions, rule_version used. -->
+Install the dependencies in `requirements.txt` and the project with `pip install -e .`.
+Set `RAW_URI`, `CURATED_URI` and `AWS_REGION` as shown in `.env.example`.
+The README gives the commands for seeding an isolated demo prefix with the
+pre-November history and frozen scoring artifacts. Run the updater twice against
+that prefix and refresh **Live S3 tables** in the dashboard between runs.
+
+```bash
+python -m pytest -q tests/incremental
+python -m colombia_impo.incremental.update_month --month 2024-11
+streamlit run app/Home.py
+# In another terminal using the same settings
+python -m colombia_impo.incremental.update_month --month 2024-11
+```
+
+The update uses the cleaning cutoff in `configs/pipeline.yaml` and the grouping
+levels, minimum support and fixed-basket base year in `configs/benchmark.yaml`.
+`configs/modeling.yaml` defines C's model specification. The configured review
+rule is `v1` in `configs/review.yaml`. Each attempt records the rule version and
+the monthly file ETag. After publishing a new rule, use `--force` to rescore
+the same file. For an offline benchmark demonstration, run
+`DASHBOARD_SOURCE=snapshot streamlit run app/Home.py`.

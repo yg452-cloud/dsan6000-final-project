@@ -15,8 +15,8 @@ Code version: `src/colombia_impo/common/tables.py`. All tables are Parquet under
 | `MODEL_BASELINE`, `MODEL_LOGISTICS` | `models/baseline/`, `models/logistics/` | C | review, D | Spark PipelineModel |
 | `PREDICTIONS` | `predictions/model=/year=/` | C | review | source_file, fech_year, fech_month, group keys, fob_usd, net_weight_kg, freight_usd, quality flags, label, prediction, residual |
 | `REVIEW_THRESHOLDS` | `review/thresholds/` | C | review, D | level, group keys, records, threshold, rule_version |
-| `REVIEW_LIST` | `review_list/year=/month=/` | C, D | app | see `review/score.py` |
-| `REGISTRY` | `registry/` | D | D | see `incremental/registry.py` |
+| `REVIEW_LIST` | `review_list/year=/month=/` | C, D | app | `REVIEW_COLUMNS` in `common/tables.py`, including the string `transport_mode` for filtering |
+| `REGISTRY` | `registry/` | D | D | Source URI and ETag, source month, attempt timestamps, status, counts and rule version |
 
 "metrics" = records, fob_usd, freight_usd, net_weight_kg, overall_burden, freight_per_kg, median_record_burden (definitions in `benchmark/metrics.py`).
 
@@ -74,3 +74,23 @@ with none are not listed. A record is listed when `residual > threshold`. `REVIE
 `source_file`, `year`, `month`, `hs2`, `origin_country`, `transport_mode`, `freight_usd`,
 `predicted_freight_usd` (`expm1(prediction)`), `residual`, `threshold`, `level`, `group_records`,
 the three quality flags, and `rule_version`. A listed record is one to review, not a fraud label.
+
+## Monthly update and dashboard
+
+D selects the current monthly CSV with A's manifest rules. Each attempt replaces
+the source partition in `IMPORTS`, rebuilds B's four tables from all curated
+imports, then applies C's frozen logistics model and threshold table to eligible
+declarations in that source partition. `configs/review.yaml` and the published
+thresholds must carry the same rule version.
+
+D calls `review.score.score_months(spark, settings, [(year, month)])` and records its
+returned count. An empty result replaces that month's old review rows. The app
+displays group keys and ranks records by residual minus threshold.
+
+Registry files contain one immutable event each. `source_uri`, `etag`, `status`,
+`rule_version` and `message` are strings. `year`, `month`, `input_rows` and
+`output_rows` are integers. The counts measure cleaned declarations and published
+review rows respectively. `started_at` identifies the attempt in UTC ISO 8601.
+`finished_at` is empty for a start and populated for success or failure. Only
+the latest successful attempt for the same URI and ETag permits a skip. Use
+`--force` to rescore the same source under new rules.
