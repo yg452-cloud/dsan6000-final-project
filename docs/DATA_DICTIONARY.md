@@ -25,4 +25,44 @@ Owner: A. One row per customs declaration record from the monthly Impo CSVs, 201
 
 The quality flags can overlap. The shared analysis filter in `common/sample.py` applies the declaration-date and positive-value rules. A positive freight charge can meet those rules and still carry the placeholder flag.
 
+The current analysis sample requires `fech_year` in 2012–2024, `fech_month` in
+1–12, and strictly positive `net_weight_kg`, `fob_usd` and `freight_usd`. It does
+not independently remove all placeholder-flagged records or require every
+categorical key to be present. In the verified run, 41,520,203 rows were retained
+by cleaning and 41,380,303 met this analysis definition. Counts and flags are
+recorded in `results/pipeline/full_clean_run.json` and the B/C/D audit.
+
+The partition values are discovered from directory names. Spark reads them as
+integers; other readers can infer zero-padded `month=01` as a string. Cast year
+and month explicitly when comparing across readers. Keep country, HS2, mode and
+entry codes as strings when reading CSV summaries to preserve leading zeros.
+
+## Derived outputs
+
+| Field | Meaning / unit |
+|---|---|
+| `records` | Number of eligible declarations in the reported group |
+| `overall_burden` | Sum of freight divided by sum of FOB; a fraction, displayed as a percentage |
+| `freight_per_kg` | Sum of freight divided by sum of net weight, USD/kg |
+| `median_record_burden` | Approximate median of individual freight/FOB ratios |
+| `fob_share` | Group FOB divided by total eligible FOB within the same grouping level |
+| `is_sparse` | Whether a benchmark group has fewer than 30 records under the current config |
+| `fixed_basket_burden` | Weighted mean of HS2 × mode burdens using 2019 FOB weights, renormalized over observed base groups |
+| `covered_weight` | Sum of base-year weights represented in the target year |
+| `label` | `log1p(freight_usd)` |
+| `log_fob`, `log_weight` | `log1p(fob_usd)` and `log1p(net_weight_kg)` |
+| `prediction`, `residual` | Predicted log freight and `label - prediction` |
+| `log_mae`, `log_rmse` | Mean absolute error and root mean squared error on the log1p freight scale |
+| `threshold` | 2023 logistics-residual 99th percentile for a supported comparable group |
+| `level`, `group_records` | Keys defining the selected fallback group and its calibration support |
+| `predicted_freight_usd` | `expm1(prediction)`; direct inverse transform, without a mean-bias correction |
+| `excess` | Dashboard expression `residual - threshold`, on the log scale |
+| `listed` | Count of review records in a source month and fallback level |
+| `rule_version` | Review configuration version; `v1` for the verified run |
+
+Benchmark/model years refer to declaration dates. Review-list `year`/`month`
+refer to source partitions. A threshold percentile does not guarantee a fixed
+future listing rate. A listed record is a lead for manual review, not a fraud
+label. Full table and publication contracts are in [INTERFACES.md](INTERFACES.md).
+
 Transport codes follow the [DANE IMPO VIATRANS dictionary](https://microdatos.dane.gov.co/index.php/catalog/473/variable/F10/V390?name=VIATRANS).

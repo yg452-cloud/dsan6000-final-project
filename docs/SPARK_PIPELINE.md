@@ -15,31 +15,84 @@ python -m colombia_impo.pipeline.build_manifest
 python -m colombia_impo.pipeline.ingest_spark
 ```
 
-Activate the shared DSAN 6000 environment first. PySpark 3.5 requires Java 8, 11 or 17. The first run downloads `hadoop-aws` from Maven. Use `ingest_spark --months 2024-01` followed by `reconcile --months 2024-01` with a separate writable `CURATED_URI` for a one-month smoke test. The ingest and reconciliation CSVs describe the months selected in the last run.
+Activate the project's `.venv` first and select Java 17. This project pins
+PySpark 3.5.7. The first Spark run resolves `hadoop-aws` from Maven. Use
+`ingest_spark --months 2024-01` followed by `reconcile --months 2024-01` with a
+separate writable `CURATED_URI` for a one-month smoke test. The ingest and
+reconciliation CSVs describe the months selected in the last run.
+
+## Start the existing cluster after a reboot
+
+The verified cluster has master `172.31.35.102` and workers `172.31.39.132` and
+`172.31.45.10`. All use Spark 3.5.7 and Java 17. Each node already has
+`~/spark-project-env.sh`; source it in a new shell. Reinstallation is unnecessary
+when these versions already match. Check on **each node**:
+
+```bash
+source "$HOME/spark-project-env.sh"
+java -version
+"$SPARK_HOME/bin/spark-submit" --version
+```
+
+On the **master**, if its Spark master process is stopped:
+
+```bash
+source "$HOME/spark-project-env.sh"
+"$SPARK_HOME/sbin/start-master.sh" --host "$SPARK_LOCAL_IP" --port 7077 --webui-port 8080
+```
+
+On **each worker**, if its worker process is stopped:
+
+```bash
+source "$HOME/spark-project-env.sh"
+"$SPARK_HOME/sbin/start-worker.sh" spark://172.31.35.102:7077 \
+  --host "$SPARK_LOCAL_IP" --cores 2 --memory 4G
+```
+
+`--memory 4G` is the worker's advertised Spark allocation limit. The demonstrated
+applications request a 3 GiB executor heap and two cores on each worker, leaving
+room within that limit. The Python project environment is `.venv` on the master;
+Airflow has its separate `.venv-airflow`.
+
+Check the master and worker registration on the master:
+
+```bash
+source "$HOME/spark-project-env.sh"
+jps
+curl -fsS "http://${SPARK_LOCAL_IP}:8080/json/" | python3 -m json.tool
+source .venv/bin/activate
+python -c 'import pyspark; print(pyspark.__version__)'
+```
+
+The master JSON should show both workers as `ALIVE`. A master UI bound to the
+private IP may not answer at `127.0.0.1:8080`; use the address above. For worker
+registration failures, inspect `$SPARK_HOME/logs/`, the configured private IPs,
+and communication between the nodes. For Streamlit/Airflow access and forwarding,
+use [DEMO.md](DEMO.md#opening-the-pages-and-troubleshooting).
 
 ## Run on the EC2 Spark cluster
 
-1. From the project repository on the master, activate the shared course Python environment. Use Spark 3.5.7 on the master and every worker, and select Java 17. The package directory below lets the project use the shared course interpreter on a host that also runs HW07 with PySpark 4.3.0. Set `CURATED_URI` in `.env` to your own writable S3 prefix.
+1. From the project repository on the master, activate the project environment
+   and the verified cluster settings. Set `CURATED_URI` in `.env` to your own
+   writable S3 prefix. The current run uses
+   `s3://dsan6000-ts1553/colombia-impo/curated/`.
 
    ```bash
-   source /home/ubuntu/.venvs/dsan6000/bin/activate
-   runtime="$HOME/.local/share/dsan6000/spark-3.5.7"
-   uv pip install --python "$(command -v python)" --target "$runtime" pyspark==3.5.7
-   uv pip install --python "$(command -v python)" boto3 pandas pyyaml
-   export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
-   export SPARK_HOME="$runtime/pyspark"
-   export PYTHONPATH="$runtime:$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
+   source .venv/bin/activate
+   source scripts/demo-env.sh
    ```
 
 2. The driver resolves credentials through the normal AWS chain. Use the Learner Lab instance profile where available, or set the current session credentials in `~/.aws/credentials` on the master.
 
-3. Run the full ingest with event logging enabled. Use the master's private address in `master`.
+3. Run the full ingest only when building or replacing A's data. The verified
+   A output already exists; B/C/D can reuse it. Enable event logging and use the
+   master's private address in `master`.
 
    ```bash
    master='spark://<master-private-ip>:7077'
    events="$(mktemp -d /tmp/colombia-impo-events.XXXXXX)"
    python -m colombia_impo.pipeline.ingest_spark \
-     --master "$master" \
+     --master "$master" --driver-memory 3g \
      --event-log-dir "file://${events}"
    ```
 
@@ -47,9 +100,9 @@ Activate the shared DSAN 6000 environment first. PySpark 3.5 requires Java 8, 11
 
    ```bash
    python -m colombia_impo.pipeline.spark_evidence --event-log "$(find "$events" -maxdepth 1 -type f -name 'app-*' -print -quit)"
-   python -m colombia_impo.pipeline.quality_report --master "$master"
-   python -m colombia_impo.pipeline.reconcile --master "$master"
-   python -m colombia_impo.pipeline.storage_benchmark --master "$master" --months 2024-01 2024-02 2024-03
+   python -m colombia_impo.pipeline.quality_report --master "$master" --driver-memory 3g
+   python -m colombia_impo.pipeline.reconcile --master "$master" --driver-memory 3g
+   python -m colombia_impo.pipeline.storage_benchmark --master "$master" --driver-memory 3g --months 2024-01 2024-02 2024-03
    ```
 
 5. Add the Spark application ID, cluster resources, timestamps, and shutdown status to `CLOUD_USAGE_LOG.md`. For distributed-run evidence, check that at least two distinct worker hosts have successful tasks.
@@ -62,18 +115,21 @@ master environment from step 1 above. Run them in order from the project directo
 ```bash
 master='spark://<master-private-ip>:7077'
 events="$(mktemp -d /tmp/colombia-impo-events.XXXXXX)"
-python -m colombia_impo.modeling.train --master "$master" --event-log-dir "file://${events}"
-python -m colombia_impo.modeling.evaluate --split validation --master "$master" --event-log-dir "file://${events}"
-python -m colombia_impo.modeling.evaluate --split holdout --master "$master" --event-log-dir "file://${events}"
-python -m colombia_impo.review.calibrate --master "$master" --event-log-dir "file://${events}"
-python -m colombia_impo.review.score --year 2024 --master "$master" --event-log-dir "file://${events}"
+python -m colombia_impo.modeling.train --master "$master" --driver-memory 3g --event-log-dir "file://${events}"
+python -m colombia_impo.modeling.evaluate --split validation --master "$master" --driver-memory 3g --event-log-dir "file://${events}"
+python -m colombia_impo.modeling.evaluate --split holdout --master "$master" --driver-memory 3g --event-log-dir "file://${events}"
+python -m colombia_impo.review.calibrate --master "$master" --driver-memory 3g --event-log-dir "file://${events}"
+python -m colombia_impo.review.score --year 2024 --master "$master" --driver-memory 3g --event-log-dir "file://${events}"
 ```
 
 `calibrate` needs the validation predictions, and `score` needs the thresholds, so rerun both
 after retraining. Change `rule_version` in `configs/review.yaml` whenever the model or a review
 setting changes; `score` refuses thresholds with a different version. `score --months 2024-11`
-rewrites only that month's review list. The 2026-11-28 run took about 2–7 minutes per step on two
-t3.large workers; see `CLOUD_USAGE_LOG.md`.
+rewrites only that month's review list. The verified full Airflow run on
+November 29–30 trained these models in the current bucket. For that complete
+B/C/publication workflow, follow [DEMO.md](DEMO.md). Application IDs, timings and
+actual worker task counts are in
+`results/incremental/full_pipeline_run.json` and `results/incremental/spark_evidence/`.
 
 ## Reading the results
 
@@ -84,7 +140,10 @@ t3.large workers; see `CLOUD_USAGE_LOG.md`.
 ## Known issues handled in the code
 
 - Passing many `s3a://` paths to one `spark.read` makes Spark check them from parallel threads, which fails with `TemporaryAWSCredentialsProvider has no credentials` under Learner Lab session credentials. Each file is therefore read in its own call and the frames are unioned; scanning and writing are still distributed.
-- In local mode the driver runs every task, so the default 1 GB heap runs out while writing Parquet. `--driver-memory` (default `6g`) sets it.
+- In local mode the driver runs every task. Most stage CLIs default to a 6 GiB
+  driver heap; the verified cluster commands explicitly use `--driver-memory 3g`.
+  The monthly Airflow DAG also takes `driver_memory`; the standalone monthly CLI
+  currently uses the Spark helper's default and has no driver-memory option.
 
 ## Outputs
 
@@ -101,4 +160,6 @@ t3.large workers; see `CLOUD_USAGE_LOG.md`.
 | Predictions and error tables | `<CURATED_URI>predictions/model=/year=/` and `results/modeling/errors_<split>_<group>.csv` |
 | Review thresholds | `<CURATED_URI>review/thresholds/` and `results/review/thresholds.csv` |
 | Review list and monthly summary | `<CURATED_URI>review_list/year=/month=/` and `results/review/review_summary_<months>.csv` |
-| Executor task counts for C's runs | `results/modeling/spark_evidence/`, `results/review/spark_evidence/` |
+| Latest B/C/D executor evidence | `results/incremental/spark_evidence/` |
+| Historical C executor evidence | `results/modeling/spark_evidence/`, `results/review/spark_evidence/` |
+| Current A and B/C/D audit summaries | `results/pipeline/full_clean_run.json`, `results/incremental/full_pipeline_run.json` |
