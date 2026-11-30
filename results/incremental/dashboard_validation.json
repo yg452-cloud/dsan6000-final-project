@@ -1,0 +1,10 @@
+{
+  "status": "validated",
+  "release_id": "20261130T000223722734Z",
+  "eligible_records": 41380303,
+  "annual_rows": 13,
+  "monthly_rows": 156,
+  "group_rows": 443,
+  "reference_review_rows": 40019,
+  "c_retrained": false
+}
