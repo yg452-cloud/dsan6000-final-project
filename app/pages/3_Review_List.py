@@ -4,7 +4,7 @@ import duckdb
 import streamlit as st
 
 from colombia_impo.common.config import FIRST_YEAR, LAST_YEAR
-from data_access import data_source, load_review_list, load_review_summary
+from data_access import data_source, load_review_list, load_review_summary, published_manifest
 
 st.set_page_config(page_title="Review List", layout="wide")
 st.title("Review List")
@@ -12,9 +12,14 @@ source = data_source()
 year_col, month_col, mode_col = st.columns(3)
 year = year_col.number_input("Source year", min_value=FIRST_YEAR, max_value=LAST_YEAR, value=2024)
 month = month_col.number_input("Source month", min_value=1, max_value=12, value=11)
-if source == "snapshot":
-    st.caption("Published monthly totals from C’s 2024 cluster run. Select Live S3 tables for individual declarations.")
-    summary = load_review_summary(year, month)
+try:
+    individual = source == "s3" or (source == "published" and published_manifest()["c_results"]["individual_review_records_available"])
+except OSError:
+    st.info("Dashboard data is not available yet. Check the Airflow run, or select Repository snapshot.")
+    st.stop()
+if not individual:
+    st.caption("C's existing 2024 review totals, reused without retraining. These are monthly summaries; individual declarations require the scored review table.")
+    summary = load_review_summary(year, month, source)
     if summary.empty:
         st.info("The repository has no published summary for this month.")
     else:
