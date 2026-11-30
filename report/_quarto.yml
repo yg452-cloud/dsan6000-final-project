@@ -8,6 +8,7 @@ format:
   html:
     toc: true
     comments: false
-  pdf: default
+  typst:
+    toc: true
 
 bibliography: references.bib

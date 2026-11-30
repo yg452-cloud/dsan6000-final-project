@@ -2,7 +2,10 @@
 
 **Purpose:** list every table passed between team members: where it lives, who writes it, who reads it, and its key columns. Check here before reading another member's output or changing your own.
 
-Code version: `src/colombia_impo/common/tables.py`. All tables are Parquet under `CURATED_URI`. Change a table's columns only after telling every reader listed here.
+Code version: `src/colombia_impo/common/tables.py`. Tabular processing outputs
+are Parquet under `CURATED_URI`; Spark models include their metadata directories.
+Dashboard releases add CSV tables and JSON manifests, as described below.
+Change a table's columns only after telling every reader listed here.
 
 | Table (`tables.py` name) | Location | Writer | Readers | Key columns |
 |---|---|---|---|---|
@@ -15,8 +18,8 @@ Code version: `src/colombia_impo/common/tables.py`. All tables are Parquet under
 | `MODEL_BASELINE`, `MODEL_LOGISTICS` | `models/baseline/`, `models/logistics/` | C | review, D | Spark PipelineModel |
 | `PREDICTIONS` | `predictions/model=/year=/` | C | review | source_file, fech_year, fech_month, group keys, fob_usd, net_weight_kg, freight_usd, quality flags, label, prediction, residual |
 | `REVIEW_THRESHOLDS` | `review/thresholds/` | C | review, D | level, group keys, records, threshold, rule_version |
-| `REVIEW_LIST` | `review_list/year=/month=/` | C, D | app | see `review/score.py` |
-| `REGISTRY` | `registry/` | D | D | see `incremental/registry.py` |
+| `REVIEW_LIST` | `review_list/year=/month=/` | C, D | app | `REVIEW_COLUMNS` in `common/tables.py`, including the string `transport_mode` for filtering |
+| `REGISTRY` | `registry/` | D | D | Source URI and ETag, source month, attempt timestamps, status, counts and rule version |
 
 "metrics" = records, fob_usd, freight_usd, net_weight_kg, overall_burden, freight_per_kg, median_record_burden (definitions in `benchmark/metrics.py`).
 
@@ -74,3 +77,85 @@ with none are not listed. A record is listed when `residual > threshold`. `REVIE
 `source_file`, `year`, `month`, `hs2`, `origin_country`, `transport_mode`, `freight_usd`,
 `predicted_freight_usd` (`expm1(prediction)`), `residual`, `threshold`, `level`, `group_records`,
 the three quality flags, and `rule_version`. A listed record is one to review, not a fraud label.
+
+## Monthly update and dashboard
+
+D selects the current monthly CSV with A's manifest rules. Each attempt replaces
+the source partition in `IMPORTS`, rebuilds B's four tables from all curated
+imports, then applies C's frozen logistics model and threshold table to eligible
+declarations in that source partition. `configs/review.yaml` and the published
+thresholds must carry the same rule version.
+
+D calls `review.score.score_months(spark, settings, [(year, month)])` and records its
+returned count. An empty result replaces that month's old review rows. The app
+displays group keys and ranks records by residual minus threshold.
+
+Registry files contain one immutable event each. `source_uri`, `etag`, `status`,
+`rule_version` and `message` are strings. `year`, `month`, `input_rows` and
+`output_rows` are integers. The counts measure cleaned declarations and published
+review rows respectively. `started_at` identifies the attempt in UTC ISO 8601.
+`finished_at` is empty for a start and populated for success or failure. Only
+the latest successful attempt for the same URI and ETag permits a skip. Use
+`--force` to rescore the same source under new rules.
+
+### Airflow task contracts
+
+`colombia_impo_dashboard_pipeline` first checks A's 156 source partitions, then
+runs B, trains C, evaluates validation and holdout, calibrates thresholds, scores
+2024, collects the result-file metadata, uploads a release and verifies it.
+`colombia_impo_monthly_update` runs find → clean → refresh B → score → register
+→ publish. Both DAGs use `ExternalPythonOperator` with the project's `.venv`;
+Airflow itself runs in `.venv-airflow`. XCom holds dictionaries of metadata and
+counts, not Spark DataFrames or declaration data.
+
+The monthly CLI ends after registration. Airflow additionally calls
+`incremental.demo.publish_monthly_results()`. On a repeated successful URI/ETag,
+`find_new_months` exits with skip code 99; the data tasks and registration skip.
+Publication uses `none_failed`, so it can run after those skips. A data-stage
+failure blocks publication. Each DAG has one active run, and the configured
+SequentialExecutor serializes tasks; use only one pipeline per output prefix.
+
+### Dashboard publication contract
+
+| Artifact | Writer | Reader | Format and meaning |
+|---|---|---|---|
+| `dashboard/releases/<release_id>/benchmark/*.csv` | D | Streamlit, verifier | Four small B tables |
+| `dashboard/releases/<release_id>/modeling/*.csv` | D | Streamlit, verifier | Validation/holdout errors for both models |
+| `dashboard/releases/<release_id>/review/*.csv` | D | Streamlit, verifier | Thresholds and the 2024 monthly review summary |
+| `dashboard/releases/<release_id>/manifest.json` | D | verifier | Release location, row counts and C provenance/file hashes |
+| `dashboard/current.json` | D after verification | Streamlit | Manifest identifying the current validated release |
+
+The manifest contains `release_id`, `published_at`, `release_uri`, `imports_uri`,
+`benchmark_rows` and `c_results`. `c_results` records `source`, `retrained`,
+`individual_review_records_available`, and per-file row counts/SHA-256 hashes.
+`trained_in_current_bucket` identifies the full training run;
+`frozen_models_monthly_update` identifies reuse of those trained models for a
+monthly update. `retrained=false` in the latter means this update did not train
+again. It does not mean the model is missing. The reference-results fallback is
+explicitly labeled and does not claim individual records are available.
+
+Files are uploaded to a new release prefix before verification. Verification
+checks benchmark coverage (13 years, 156 months), annual/monthly eligible counts,
+four grouping levels, 12 review months and C file hashes. Only then is the
+single-object `current.json` pointer replaced. An upload or verification failure
+leaves the previous pointer in place. These checks are publication checks, not a
+new raw-data reconciliation or a transaction over all Parquet outputs.
+
+The app defaults to **Published dashboard tables**, caches reads for 60 seconds,
+and clears its caches on **Refresh data**. Individual Review List rows come from
+the current `review_list/` Parquet; they are not copied into immutable releases.
+**Live S3 tables** reads the current B/review Parquet. Model evaluation uses the
+published CSVs in both online modes. **Repository snapshot** reads local CSVs
+and shows monthly review summaries. The Home page attempts to read the release
+manifest and shows an informational message when it is unavailable.
+
+Monthly publication expects the evaluation CSVs from the previous full run and
+the complete study coverage. It recomputes the B CSVs and 2024 review summary from
+S3, while evaluation metrics remain from the last model evaluation. It does not
+recompute A's full quality/reconciliation reports. The verified November update
+used the same source ETag; fresh raw source changes require renewing those A
+audits if the report is to describe the updated dataset.
+
+The verified November 29–30 outputs and task states are in
+`results/incremental/full_pipeline_run.json`; result locations and CLI commands
+are in [DEMO.md](DEMO.md).

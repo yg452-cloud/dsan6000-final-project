@@ -44,6 +44,12 @@ IMPORT_COLUMNS = (
 )
 PARTITION_COLUMNS = ("year", "month")
 
+# The query app uses transport_mode for filtering and the residual columns to explain selection.
+REVIEW_COLUMNS = (
+    "source_file", "year", "month", "hs2", "origin_country", "transport_mode", "freight_usd", "predicted_freight_usd",
+    "residual", "threshold", "level", "group_records", *QUALITY_FLAG_COLUMNS, "rule_version",
+)
+
 
 def table_uri(settings: Settings, table: str) -> str:
     """S3 prefix of a shared table, e.g. table_uri(settings, REVIEW_LIST)."""

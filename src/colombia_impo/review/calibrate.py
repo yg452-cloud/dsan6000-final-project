@@ -107,7 +107,8 @@ def main() -> int:
         if predictions.isEmpty():
             raise ValueError(f"no {REVIEW_MODEL} predictions for {years}; run evaluate --split validation first")
         thresholds = thresholds_from_params(predictions, params).cache()
-        thresholds.write.mode("overwrite").parquet(to_s3a(table_uri(settings, REVIEW_THRESHOLDS)))
+        # A few thousand thresholds fit in one file; avoid small S3 commit operations.
+        thresholds.coalesce(1).write.mode("overwrite").parquet(to_s3a(table_uri(settings, REVIEW_THRESHOLDS)))
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
         local = OUTPUT_DIR / "thresholds.csv"
         thresholds.toPandas().to_csv(local, index=False)

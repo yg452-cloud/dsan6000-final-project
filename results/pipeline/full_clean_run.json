@@ -1,0 +1,85 @@
+{
+  "imports_uri": "s3://dsan6000-ts1553/colombia-impo/curated/imports_spark/",
+  "months": 156,
+  "rows": 41520203,
+  "parquet_files": 156,
+  "parquet_bytes": 485426835,
+  "run_id": "full-clean-20261129-goirwM",
+  "validated_at_utc": "2026-11-29T05:38:19.269626+00:00",
+  "git_commit": "808c62c12cd25967813142ffd254fceb52bb8e59",
+  "raw_uri": "s3://dsan6000-final/colombia-customs/",
+  "curated_uri": "s3://dsan6000-ts1553/colombia-impo/curated/",
+  "raw_csv_bytes": 9862056243,
+  "raw_rows": 41520208,
+  "excluded_malformed_rows": 5,
+  "malformed_months": [
+    {
+      "year": 2022,
+      "month": 5,
+      "malformed_rows": 5,
+      "malformed_fob_usd": 157622.0
+    }
+  ],
+  "reconciled_months": 156,
+  "max_accepted_fob_relative_difference": 4.131328002313456e-14,
+  "quality_counts": {
+    "rows": 41520203,
+    "flag_nonpositive_value": 139899,
+    "flag_invalid_month": 5,
+    "flag_placeholder_freight": 451931,
+    "invalid_hs2": 4
+  },
+  "spark_version": "3.5.7",
+  "java_version": "17",
+  "master": "spark://172.31.35.102:7077",
+  "executor_memory_mib": 3072,
+  "executor_cores": 2,
+  "ingest_executor_evidence": [
+    {
+      "executor_id": 0,
+      "host": "172.31.45.10",
+      "tasks": 332,
+      "failed_tasks": 1,
+      "task_seconds": 795.8570000000005
+    },
+    {
+      "executor_id": 1,
+      "host": "172.31.39.132",
+      "tasks": 332,
+      "failed_tasks": 1,
+      "task_seconds": 795.3860000000001
+    }
+  ],
+  "applications": [
+    {
+      "id": "app-20261129052042-0000",
+      "name": "colombia-impo-ingest",
+      "state": "FINISHED",
+      "starttime": 1795929642851,
+      "duration": 631945
+    },
+    {
+      "id": "app-20261129053124-0001",
+      "name": "colombia-impo-quality",
+      "state": "FINISHED",
+      "starttime": 1795930284739,
+      "duration": 79739
+    },
+    {
+      "id": "app-20261129053252-0002",
+      "name": "colombia-impo-reconcile",
+      "state": "FINISHED",
+      "starttime": 1795930372678,
+      "duration": 266196
+    },
+    {
+      "id": "app-20261129053727-0003",
+      "name": "colombia-impo-storage-benchmark",
+      "state": "FINISHED",
+      "starttime": 1795930647751,
+      "duration": 35500
+    }
+  ],
+  "workers_left_running": true,
+  "audit_uri": "s3://dsan6000-ts1553/colombia-impo/curated/audit/full-clean-20261129-goirwM/"
+}
