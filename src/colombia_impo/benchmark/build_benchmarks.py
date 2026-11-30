@@ -72,7 +72,9 @@ def main() -> int:
         for name, table in tables.items():
             result = table.persist(StorageLevel.MEMORY_AND_DISK)
             try:
-                writer = result.write.mode("overwrite").option("compression", "zstd")
+                # These published aggregates contain only hundreds of rows.
+                # Avoid hundreds of tiny S3 objects and serial commit operations.
+                writer = result.coalesce(1).write.mode("overwrite").option("compression", "zstd")
                 if name == BENCHMARK_GROUPS:
                     # Refresh all levels, including removal of obsolete levels.
                     writer = writer.option("partitionOverwriteMode", "static").partitionBy("level")

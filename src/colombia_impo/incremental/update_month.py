@@ -63,7 +63,7 @@ def refresh_benchmarks(spark: SparkSession, settings: Settings) -> None:
     if eligible(imports).where(F.col("fech_year") == base_year).isEmpty():
         raise ValueError(f"No eligible imports for benchmark base year {base_year}")
     for name, frame in build_all(imports).items():
-        writer = frame.write.mode("overwrite").option("compression", "zstd")
+        writer = frame.coalesce(1).write.mode("overwrite").option("compression", "zstd")
         if name == tables.BENCHMARK_GROUPS:
             writer = writer.option("partitionOverwriteMode", "static").partitionBy("level")
         writer.parquet(to_s3a(tables.table_uri(settings, name)))

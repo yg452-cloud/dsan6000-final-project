@@ -101,14 +101,16 @@ def score_months(spark: SparkSession, settings: Settings, months: Sequence[tuple
     predictions = predict(model, add_model_columns(eligible(imports)), REVIEW_MODEL)
     listed = review_list(assign_thresholds(predictions, thresholds, params["group_fallback"])).cache()
     try:
+        # Materialize scoring across executors before writing each small monthly file.
+        listed_count = listed.count()
         # Dynamic overwrite skips empty partitions, leaving stale listings on a retry.
         root = to_s3a(table_uri(settings, REVIEW_LIST))
         for year, month in sorted(set(months)):
             partition = listed.where((F.col("year") == year) & (F.col("month") == month))
-            (partition.drop("year", "month").write.mode("overwrite").option("compression", "zstd")
+            (partition.drop("year", "month").coalesce(1).write.mode("overwrite").option("compression", "zstd")
              .parquet(f"{root}year={year}/month={month}"))
         write_summary(listed, months)
-        return listed.count()
+        return listed_count
     finally:
         listed.unpersist()
 
