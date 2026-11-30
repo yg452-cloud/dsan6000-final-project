@@ -1,0 +1,49 @@
+{
+  "status": "validated",
+  "checked_at_utc": "2026-11-30T00:35:42.158180+00:00",
+  "documentation_files": 10,
+  "local_links_checked": 23,
+  "shell_blocks_syntax_checked": 23,
+  "report_python_cells_executed": 5,
+  "abstract_words": 373,
+  "html_tables": 12,
+  "html_figures": 3,
+  "bibliography_entries": 2,
+  "pdf_pages": 12,
+  "outputs": [
+    "report/_manuscript/index.html",
+    "report/_manuscript/index.pdf"
+  ],
+  "quarto_version": "1.11.9",
+  "python_packages": {
+    "pandas": "3.1.1",
+    "matplotlib": "3.11.2",
+    "jupyter": "1.1.1",
+    "pymupdf": "2.2"
+  },
+  "source_sha256": {
+    "README.md": "e064360fa24986dd8222910e3bcdaf4a25c9a7448187c3a945e798b0e508c110",
+    "docs/CLOUD_USAGE_LOG.md": "981df8763beeb23b5bd861019b67e1a9b2d0b2f3a4f3a99ea5067c694c9711a3",
+    "docs/DATA_DICTIONARY.md": "da2695d4da8184e4e389221bb1b81989c5f4d37dbfba155db10aa1636a1e9489",
+    "docs/DEMO.md": "47a6d385d3d6fef8faf75ffb18eb77c80a7c9df1a42938f3aa6a4bfd26f9bd3d",
+    "docs/INTERFACES.md": "d3c1c03c2a2d050fc8aedda46d8f1e12e38161f6a0b4277f70d800bcf926abb8",
+    "docs/SPARK_PIPELINE.md": "097341ed18a64507ca1fa98988aff2de91e729375d9e9ec90cefa61782a8c262",
+    "docs/TEAM_PLAN.md": "3641104895bbdf2fcff08b9488a084bfad43eeae33c7e9056747096e5b41cbe0",
+    "report/README.md": "671871763577fb25aaf57de1b8904db2ac388d981c1bc944c4bbddb01dda6bd5",
+    "report/figures/README.md": "cf820d2a3d011a3114d5b8a4a5c50afe416a9b625a552767a0620c4771565c78",
+    "report/index.qmd": "310a1e716add45d896ca9200d2fb2799017af820964a62d3671bcee02eb0bd40",
+    ".env.example": "41eec385be8ce5b43544c7fe319a2c6727a527328762204e56767edb1985d82c",
+    "report/references.bib": "d2a52ea6642cac0ae801b6fa5812f3baafad34655ea63004859dce478899feea",
+    "report/_quarto.yml": "f9938864301a7dea5e24175358a5dad34b719b58088769e66c11484d0691029a",
+    "report/figures/current_burden_trend.png": "d2cbaf621192aa4f3267e0ba8169b5aab619d07f809529f0e790ee6aaf924f70",
+    "report/figures/current_burden_trend.svg": "2878f0444a12534b19c2f364439ed87c7884ccbf4eedf31469bbb23bfa0d3aa1",
+    "report/figures/current_model_errors.png": "9cddde6fe90ca8202a84888f2ec23819090d2f35a023569e81a9a1699ee00188",
+    "report/figures/current_model_errors.svg": "bd76d615e215c09af75e202de67d111fd36be8357b68d3488c1d1948af89c1da",
+    "report/figures/current_review_months.png": "133d3036afed22aa02a06a5878746e0bf5639fcd8be436fa27bd91fdaf0c2d5d",
+    "report/figures/current_review_months.svg": "a92a294ab4542acb0dde32672531d7432dbf65dd2f8f120cf5dfccad95c9ed63"
+  },
+  "generated_output_sha256": {
+    "report/_manuscript/index.html": "ce5c2290bffecad65076dec688ef523b479a116b4dafdc2ba0fec17968848c3b",
+    "report/_manuscript/index.pdf": "9cb5d97a0959dee202c646e79dd8c66c16aa7f935b2a45c69459630674b43d74"
+  }
+}
