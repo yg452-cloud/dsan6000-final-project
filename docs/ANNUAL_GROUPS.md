@@ -66,5 +66,24 @@ python -m pytest tests/benchmark/test_group_compare.py -q
 
 Tests include annual shares and support, shared eligibility, missing groups,
 leading-zero preservation, stable pooled APIs and a complete local CLI/plot run.
-Synthetic test outputs are not project findings. A new full-data cluster run is
-needed before adding annual-group findings or these figures to the report.
+The full-data run completed on 2026-12-05 using commit
+`b2f32f40f02a93c3c0d868c51d45921b19ebb2a5`. It read 41,520,203 curated
+records across 2012–2024, retained 41,380,303 eligible records, and produced
+4,602 group-year rows plus four PNG/SVG figure pairs in
+`results/annual_groups/`. The annual analysis took 206.7 seconds; event logs
+confirm successful tasks on both worker hosts. Both temporary EC2 workers
+were subsequently verified terminated; the existing master was retained.
+
+The run used an isolated copy of the existing curated input. July 2023 was
+re-ingested there with the current parser to repair malformed HS2 codes;
+original curated inputs and existing benchmark outputs were not overwritten.
+See `input_provenance.json` for the input paths and source identity,
+`execution.json` and executor CSVs for execution evidence, and
+`ec2_cleanup.json` for worker termination evidence.
+
+Independent validation passed 51 checks, including metric formulas, annual
+shares, sparse support, unique group-years, and reconciliation against all
+existing annual and pooled benchmark totals. Executed benchmark source hashes
+also match the local source. See `validation.json` for the checks. The figures
+show descriptive differences across groups; they do not establish causality
+or statistical significance.

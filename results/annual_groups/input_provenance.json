@@ -1,0 +1,12 @@
+{
+  "original_readonly_input": "s3://dsan6000-jt1573/colombia-impo/curated/imports_spark/",
+  "isolated_corrected_input": "s3://dsan6000-jt1573/colombia-impo/annual-input-20261205/imports_spark/",
+  "copied_files": 156,
+  "copied_bytes": 485049745,
+  "repaired_source_month": "2023-07",
+  "raw_uri": "s3://dsan6000-final/colombia-customs/Impo_2023/07_Julio/Julio.csv",
+  "raw_etag": "256dca5b4a55f334633618547128364d-7",
+  "raw_size_bytes": 56550012,
+  "repaired_rows": 273276,
+  "other_original_tables_modified": false
+}
