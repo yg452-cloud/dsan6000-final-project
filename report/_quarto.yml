@@ -1,5 +1,10 @@
 project:
   type: manuscript
+  output-dir: _manuscript
+  render:
+    - index.qmd
+  resources:
+    - .nojekyll
 
 manuscript:
   article: index.qmd
@@ -10,5 +15,11 @@ format:
     comments: false
   typst:
     toc: true
+
+lang: en
+
+execute:
+  echo: false
+  error: false
 
 bibliography: references.bib

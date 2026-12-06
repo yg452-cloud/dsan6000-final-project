@@ -1,2 +1,5 @@
 /.quarto/
+/_manuscript/
+/index.ipynb
+/index_files/
 **/*.quarto_ipynb

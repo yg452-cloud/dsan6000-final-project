@@ -1,81 +1,104 @@
-# Report source and reproduction
+# Final report
 
-`index.qmd` is the completed manuscript source for the November 29–30, 2026
-execution in `s3://dsan6000-ts1553/colombia-impo/curated/`. It includes the
-abstract, research questions, A methods/audit, B benchmarks, C prediction and
-review results, D execution evidence, limitations, related work and reproduction.
-The collective author is **DSAN 6000 Project Team**; replace it with the team's
-confirmed names if the submission requires individual authorship.
+This directory contains the collaborative Quarto Manuscript source. It currently
+contains writing instructions and placeholders, not a submission-ready report.
 
-## Inputs
+## Structure
 
-Rendering reads local results only. It does not contact S3, start Spark, retrain
-models or change the dashboard release.
+```text
+report/
+  index.qmd          Article, authors, abstract, figures, and tables
+  _quarto.yml        Manuscript configuration and HTML/PDF output settings
+  references.bib     Shared bibliography
+  figures/           Report figures and verified application screenshots
+  requirements.txt   Python dependencies for local report computations
+  PUBLISHING.md      GitHub Pages publication and submission checklist
+  .nojekyll          Disable Jekyll processing in published output
+  _manuscript/       Generated website and PDF (ignored by Git)
+```
 
-| Report content | Source |
+Results remain in the repository-level `results/` directory because the report
+and application share them. Do not copy raw data, credentials, or full Parquet
+files here. Rendering must not contact S3, launch Spark, or retrain models.
+
+## Writing assignments
+
+| Author | Assignment |
 |---|---|
-| Manifest, cleaning, flags, reconciliation, storage comparison | `results/pipeline/*.csv` and `full_clean_run.json` |
-| Annual/monthly trends, group comparisons, fixed basket | `results/benchmark/*.csv` |
-| Validation/holdout error tables | `results/modeling/errors_*.csv` |
-| Review thresholds and monthly listing counts | `results/review/*.csv` |
-| Airflow runs, worker task counts, monthly repeat and UI checks | `results/incremental/full_pipeline_run.json` |
-| References | `references.bib`, with source URLs and working-paper metadata |
+| Bo | Sections 1–2: introduction, data, quality, and distributed processing |
+| Jing | Sections 3–4: EDA and freight burden; final integration and submission |
+| Yanmin | Sections 5–6: prediction and manual review |
+| Tianwei | Abstract and Sections 7–9: system, discussion, and conclusion |
 
-The report regenerates `figures/current_burden_trend`, `current_model_errors`,
-and `current_review_months` as PNG and SVG. Earlier dashboard screenshots are
-historical and are not used as evidence of the current live data. See
-[the figure inventory](figures/README.md).
+Synchronize the shared branch before editing. Commit only intended changes and
+resolve conflicting edits before pushing; do not force-push the shared branch.
+Remove all writing instructions, owner labels, and placeholders before release.
 
-## Render
+## References and figures
 
-Quarto and Jupyter are additional report tools; they are not needed to run Spark,
-Airflow or Streamlit. See the official [Python guide](https://quarto.org/docs/computations/python.html)
-and [Typst PDF guide](https://quarto.org/docs/output-formats/typst.html).
-The configured outputs are HTML and PDF through Quarto's bundled Typst engine.
-On a machine with the Quarto CLI installed, prepare an
-isolated report environment from the repository root:
+Use `@citation_key` in prose and add verified entries to `references.bib`.
+Existing entries must be checked before use. See the
+[figure inventory](figures/README.md) before reusing existing images.
+
+Embed images with paths relative to `index.qmd`, for example:
+
+```markdown
+![A descriptive caption.](figures/current_burden_trend.png){#fig-burden fig-alt="Describe the principal pattern."}
+
+See @fig-burden.
+```
+
+## Local setup
+
+Install the Quarto CLI separately (local rendering verified with version 1.8.21). A prose-only framework can render without
+Python. Once Python cells are added, create a report environment from the
+repository root:
 
 ```bash
 python3 -m venv .venv-report
-uv pip install --python .venv-report/bin/python -r requirements.txt
-uv pip install --python .venv-report/bin/python -e . jupyter
+.venv-report/bin/python -m pip install -r report/requirements.txt
+.venv-report/bin/python -m pip install --no-deps -e .
 export QUARTO_PYTHON="$PWD/.venv-report/bin/python"
-quarto render report
 ```
 
-The outputs are `report/_manuscript/index.html` and
-`report/_manuscript/index.pdf`. The default source directory is `report/`; project
-paths are resolved through the installed package. Rendering the project without
-`--to` builds both configured formats together; rendering one format can clear
-the other format's previous output directory.
+For local result tables, resolve paths independently of Quarto's working directory:
 
-This master has Quarto **1.11.9** installed under `data/tools/` and a separate
-`.venv-report`, so regenerate both outputs from the repository root with:
+```python
+from colombia_impo.common.config import PROJECT_ROOT
+import pandas as pd
+
+annual = pd.read_csv(PROJECT_ROOT / "results/benchmark/trend_annual.csv")
+```
+
+This imports the project path only; do not load AWS settings for report rendering.
+
+## Render and preview
+
+From the repository root:
 
 ```bash
-export QUARTO_PYTHON="$PWD/.venv-report/bin/python"
-data/tools/quarto-1.11.9/bin/quarto render report
+quarto render report
+quarto preview report --no-browser
 ```
 
-If a submission requires a LaTeX-generated PDF, Quarto also supports
-`quarto render report --to pdf` after installing a compatible TeX distribution;
-see [the PDF prerequisites](https://quarto.org/docs/output-formats/pdf-basics.html#prerequisites).
+Render both formats together. Expected outputs are
+`report/_manuscript/index.html` and `report/_manuscript/index.pdf`, with supporting
+resources. HTML and PDF use the same article; Typst generates the PDF without
+requiring a separate LaTeX installation. Inspect both before publication.
 
-A complete accessibility review is separate from verifying the Python
-calculations. Before sharing, inspect headings, table widths, figure
-captions/alternative text, references and page breaks in the rendered artifact.
-The Python cells can also be executed in document order using the existing
-project interpreter to validate calculations and regenerate figures. Missing
-required audit outputs raise an error rather than silently publishing empty
-result sections.
+## Result sources
 
-## Refresh after another run
+| Content | Repository source |
+|---|---|
+| Data, quality, reconciliation, Spark and storage | `results/pipeline/` |
+| Monthly/annual trends, pooled groups, fixed basket | `results/benchmark/` |
+| Supplementary annual groups and figures | `results/annual_groups/` after PR #6 is merged |
+| Prediction evaluation | `results/modeling/` |
+| Thresholds and review summaries | `results/review/` |
+| Update, orchestration, and application validation | `results/incremental/` |
 
-Finish the relevant pipeline and refresh its local result files first. Renew
-`full_pipeline_run.json` and A's quality/reconciliation audit when the underlying
-data change. Re-render the report, then review the dated abstract, interpretation,
-run location and any statements about particular years or groups. Regenerating
-figures alone does not refresh the Spark evidence or the saved Airflow audit.
+Record input provenance and execution dates. The main pipeline and December 5
+supplementary analysis are separate runs. Historical documentation validation
+records describe the earlier manuscript, not this writing framework.
 
-`docs/DEMO.md` covers the current cluster workflow and browser access. The
-previously submitted `eda/` report remains an independent historical artifact.
+See [publication instructions](PUBLISHING.md) when the manuscript is ready.

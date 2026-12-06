@@ -1,7 +1,8 @@
 # Report figure inventory
 
-The current report regenerates these figures from the November 29–30, 2026
-result CSVs. PNG versions are embedded in the manuscript; SVG versions can be
+The earlier manuscript generated these figures from the November 29–30, 2026
+result CSVs. The current writing framework does not regenerate figures; authors
+must embed verified figures or restore local plotting cells in their sections. PNG versions are embedded in the manuscript; SVG versions can be
 exported without losing line or text resolution.
 
 | Base filename | Input | Content |
@@ -19,3 +20,25 @@ Current application verification is recorded in
 `results/incremental/dashboard_ui_checks.json`. It verifies page execution and
 data reads on the server; browser access still requires port forwarding from
 the viewer's computer.
+
+## Adding final figures
+
+Use descriptive filenames, captions, alternative text, and Quarto figure IDs.
+Prefer PNG for embedding across HTML and PDF; retain SVG when useful for editing.
+Check the existing files against the final result version before reusing them.
+The four annual-group figure pairs below are copied without modification from
+the verified December 5 execution in PR #6 (commit
+`7690611499fb70ec40ce3a8085b1d5ee2c3783c6`). Use the copies in this directory
+for manuscript figures; the original execution artifacts remain with the results.
+
+| Base filename | Content |
+|---|---|
+| `annual_groups_hs2` | Annual burden and FOB shares by product |
+| `annual_groups_origin_country` | Annual burden and FOB shares by origin |
+| `annual_groups_transport_mode` | Annual burden and FOB shares by transport mode |
+| `annual_groups_entry_code` | Annual burden and FOB shares by entry point |
+
+Each figure is available as PNG and SVG. Cite the local manuscript path, for
+example `figures/annual_groups_hs2.png`. Result tables and execution evidence
+remain under `results/annual_groups/` after PR #6 is merged. Do not copy raw
+data or complete result tables into the figure directory.

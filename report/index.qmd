@@ -1,520 +1,331 @@
 ---
-title: "Colombian Import Freight Costs"
-subtitle: "Benchmarks, Prediction and Review"
-author: "DSAN 6000 Project Team"
-date: "2026-11-30"
+title: "Colombian Import Freight Costs, 2012–2024"
+subtitle: "Long-Term Patterns, Prediction, and Review"
+author:
+  - name: Bo Zhu
+    affiliation: Georgetown University
+  - name: Jing Tan
+    affiliation: Georgetown University
+  - name: Yanmin Gui
+    affiliation: Georgetown University
+  - name: Tianwei Shi
+    affiliation: Georgetown University
+number-sections: true
 abstract: |
-  This project develops a reproducible system for describing Colombian import
-  freight costs, predicting freight conditional on declaration characteristics,
-  and prioritizing records for manual review. It uses the monthly customs files
-  for 2012–2024 supplied in the course S3 bucket. The unit of analysis is a
-  declaration record, which need not correspond to a complete shipment. A
-  distributed PySpark pipeline normalizes the source files, preserves provenance,
-  attaches quality flags and writes partitioned Parquet to the project owner's
-  bucket. Monthly reconciliation accounts explicitly for malformed source rows.
-
-  The descriptive analysis measures freight relative to FOB value and net
-  weight, summarizes trends and supported comparison groups, and constructs a
-  fixed basket using pre-pandemic product and transport-mode weights. The saved
-  results show a pronounced rise in aggregate freight burden during 2021–2022,
-  followed by a decline that leaves the end of the study period above the
-  pre-pandemic baseline. The fixed basket follows a similar pattern, although
-  neither calculation identifies a causal change in transport prices.
-
-  Two regularized linear models predict log-transformed freight. The baseline
-  uses declared value and weight; the logistics model adds product, geography,
-  transport mode, entry point and month. Preprocessing and estimation use 2022
-  data, with 2023 validation and 2024 evaluation. Logistics features reduce
-  aggregate prediction error in both evaluation years, but the improvement is
-  uneven across transport modes and sparse trade channels. Comparable-group
-  thresholds are calibrated from validation residuals, with progressively
-  broader fallback groups when detailed groups lack support. The resulting
-  review list includes the selected comparison level and excess over its
-  threshold, providing an auditable reason for each listing.
-
-  Airflow connects benchmark construction, training, evaluation, calibration,
-  scoring and validated dashboard publication. A separate monthly workflow
-  replaces one source partition and reuses the frozen model and thresholds.
-  Its registry tracks source versions and prevents repeated processing of a
-  successful input. The executed November update and repeated invocation verify
-  this behavior on the real S3 outputs. Streamlit exposes cost benchmarks, model
-  evaluation and individual review records through the published results.
-  The complete workflow was verified on a Spark master and two workers, with
-  task evidence and output checks retained. The system supports descriptive
-  comparison and manual review; it does not estimate causal freight effects,
-  identify fraud, or establish the accuracy of anomaly labels without further
-  human validation.
+  [Tianwei: Write the final English abstract here, approximately 300 words,
+  after the main text is complete. Summarize the questions, data, methods,
+  principal findings, and intended use.]
 ---
+
+<!-- WRITING FRAMEWORK: Remove all owner labels, word targets, writing guidance,
+     callouts, and placeholders before the final render. They are not findings.
+     Keep the abstract in the YAML field above; do not duplicate it in the body. -->
+
+::: {.callout-important title="Team Writing Instructions — Remove Before Submission"}
+This is a collaborative writing framework, not a submission-ready manuscript. Word counts are suggestions, not course requirements.
+
+- **Bo**: Sections 1–2.
+- **Jing**: Sections 3–4; final editing, publication, and submission.
+- **Yanmin**: Sections 5–6.
+- **Tianwei**: Abstract (in the YAML header above) and Sections 7–9.
+- Use verified repository artifacts for results and figures. Link to detailed code, complete tables, and execution evidence; no appendix is planned.
+- Work on the shared branch. Synchronize before editing and commit only your assigned changes. If a push is rejected, synchronize and resolve conflicts; do not force-push.
+- **References require both an in-text Quarto citation (`@citation_key`) and a verified entry in `report/references.bib`. A bare URL is not a substitute for a bibliographic citation. Never invent sources.**
+- The main pipeline and the supplementary annual-group analysis of December 5 are separate executions. Integrate the supplementary outputs after PR #6 is merged, preserving input provenance and version information.
+:::
+
+::: {.callout-important title="Tianwei — Abstract and Citation Responsibilities"}
+**Write the abstract last, approximately 300 words.** Complete the YAML `abstract` field at the top of this file. Normally omit citations from the abstract. In Sections 7–8, cite relevant sources for Airflow, system design, and comparisons with prior research; add verified entries to `report/references.bib`.
+:::
 
 ## Introduction {#sec-intro}
 
-Declared freight is meaningful relative to the value, weight and logistics
-context of the goods. Comparing raw freight charges alone can put large but
-ordinary declarations ahead of smaller records with unusually high charges.
-This project asks three questions: how freight burden changes over time and
-across groups (RQ1), whether logistics features improve prediction beyond value
-and weight (RQ2), and how supported comparable groups can prioritize records for
-manual review (RQ3).
-
-The scope is the fixed 2012–2024 manifest. Files outside that period are excluded
-by the shared study-year configuration. Country and transport codes retain their
-source definitions; extending the study requires checking code compatibility
-before pooling new years. The contribution is an executed data and analysis
-workflow with traceable outputs, rather than an estimate of a transport-policy
-effect. All results below describe the November 29–30, 2026 run in
-`s3://dsan6000-ts1553/colombia-impo/curated/`.
-
-## Data and Pipeline {#sec-data}
-
-The input consists of Colombian import declaration records from the course S3 bucket. The manifest identifies one CSV per source month and records its object key, size, modification time, and ETag. Each output row represents a declaration record. A shipment can span several declarations.
-
-PySpark reads each CSV with its detected header and delimiter. It normalises decimal commas, removes missing-value sentinels from numeric fields, and keeps the source path for tracing individual records. It writes Zstandard-compressed Parquet partitioned by the year and month in the source path. The parsed declaration month is kept separately for analysis.
-
-The curated table records three Boolean flags for missing or nonpositive measurements, invalid declaration months, and freight at or below the configured placeholder cutoff. Flags can overlap. Monthly counts describe the curated records, and the flagged-records table contains one entry per record and reason. The shared analysis filter applies the declaration-date and positive-value criteria used by the benchmark and modeling stages.
-
-To reconcile the ingest, Spark reads the raw files in permissive mode and applies the same numeric conversion on both inputs. The audit records the original monthly differences and the count and parsed FOB of malformed records. The well-formed subset must match the curated record count and FOB total, with a relative tolerance of `1e-9` for FOB.
-
-### Spark execution and storage comparison
-
-The standalone cluster used Spark 3.5.7 and Java 17. Each of the two EC2 worker
-hosts ran one executor with two CPU cores and 3 GiB of heap, within a 4 GiB worker
-allocation limit. The ingest event log records task attempts by executor,
-including attempts that failed before a retry succeeded. The current A audit is
-`results/pipeline/full_clean_run.json`; the B/C/D audit and per-application task
-summaries are under `results/incremental/`.
-
-The storage comparison runs the same annual freight-to-FOB aggregation over the same source months for both formats. The pipeline checks that the returned ratios agree. Elapsed time measures the aggregation after the input DataFrames are assembled. Executor input bytes exclude driver-side listing and header reads.
-
-```{python}
-#| echo: false
-#| output: asis
-
-from csv import DictReader
-from datetime import datetime, timezone
-from pathlib import Path
-import json
-import pandas as pd
-import matplotlib.pyplot as plt
-from colombia_impo.common.config import PROJECT_ROOT
-
-results_root = PROJECT_ROOT / "results"
-results_dir = results_root / "pipeline"
-figures = PROJECT_ROOT / "report/figures"
-figures.mkdir(exist_ok=True)
-run = json.loads((results_root / "incremental/full_pipeline_run.json").read_text())
-clean_audit = json.loads((results_dir / "full_clean_run.json").read_text())
-annual = pd.read_csv(results_root / "benchmark/trend_annual.csv").sort_values("fech_year")
-basket = pd.read_csv(results_root / "benchmark/fixed_basket.csv").sort_values("fech_year")
-review = pd.read_csv(results_root / "review/review_summary_2024-01_2024-12.csv")
-
-
-def md_table(headers, rows):
-    print("| " + " | ".join(headers) + " |")
-    print("| " + " | ".join("---" for _ in headers) + " |")
-    for row in rows:
-        print("| " + " | ".join(str(value) for value in row) + " |")
-    print()
-
-
-def save_figure(fig, name):
-    fig.tight_layout()
-    fig.savefig(figures / f"{name}.png", dpi=180, bbox_inches="tight")
-    fig.savefig(figures / f"{name}.svg", bbox_inches="tight")
-    plt.close(fig)
-
-
-def pipeline_rows(filename):
-    path = results_dir / filename
-    if not path.is_file():
-        return []
-    with path.open(encoding="utf-8", newline="") as handle:
-        return list(DictReader(handle))
-
-
-manifest = pipeline_rows("impo_manifest.csv")
-ingest = pipeline_rows("ingest_spark_log.csv")
-quality = pipeline_rows("quality_by_month.csv")
-reconciliation = pipeline_rows("reconciliation.csv")
-executors = pipeline_rows("executor_evidence.csv")
-storage = pipeline_rows("storage_benchmark.csv")
-
-if manifest:
-    gigabytes = sum(int(row["size_bytes"]) for row in manifest) / 1e9
-    print(f"The manifest covers {len(manifest):,} monthly source files ({gigabytes:.2f} GB of CSV).\n")
-if ingest:
-    declarations = sum(int(row["rows_loaded"]) for row in ingest)
-    print(f"The saved ingest log records {declarations:,} declarations across {len(ingest):,} months.\n")
-if quality:
-    print("| Quality flag | Records |\n|---|---:|")
-    for flag in ("flag_nonpositive_value", "flag_invalid_month", "flag_placeholder_freight"):
-        count = sum(int(row[flag]) for row in quality)
-        print(f"| `{flag}` | {count:,} |")
-    print()
-if reconciliation:
-    matches = sum(row["is_match"].lower() == "true" for row in reconciliation)
-    accounted = sum(row.get("is_reconciled", row["is_match"]).lower() == "true" for row in reconciliation)
-    print(f"Raw and curated totals matched directly in {matches:,} of {len(reconciliation):,} months. "
-          f"After accounting for malformed CSV rows, {accounted:,} months reconciled.\n")
-    for row in reconciliation:
-        dropped = int(float(row.get("malformed_rows") or "0"))
-        if dropped:
-            month = f"{int(row['year']):04d}-{int(row['month']):02d}"
-            fob = float(row["malformed_fob_usd"])
-            print(f"The ingest excluded {dropped:,} malformed records from {month}. "
-                  f"Their parsed FOB total was USD {fob:,.2f}.\n")
-if executors:
-    worker_hosts = {
-        row["host"]
-        for row in executors
-        if row["executor_id"] != "driver" and int(row["tasks"]) > int(row["failed_tasks"])
-    }
-    print(f"Successful tasks were recorded on {len(worker_hosts):,} worker hosts.\n")
-    print("| Executor | Task attempts | Unsuccessful attempts | Task seconds |\n|---|---:|---:|---:|")
-    for row in executors:
-        print(f"| {row['executor_id']} | {int(row['tasks']):,} | "
-              f"{int(row['failed_tasks']):,} | {float(row['task_seconds']):,.2f} |")
-    print()
-if storage:
-    print(f"Benchmarked source months {storage[0]['selected_months'].replace(' ', ', ')}.\n")
-    print("| Format | Query seconds | Executor input bytes |\n|---|---:|---:|")
-    for row in storage:
-        print(f"| {row['storage'].upper()} | {float(row['seconds']):,.2f} | {int(row['bytes_read']):,} |")
-    print()
-
-pending = [
-    label
-    for label, rows in (
-        ("quality counts", quality),
-        ("reconciliation", reconciliation),
-        ("executor evidence", executors),
-        ("storage comparison", storage),
-    )
-    if not rows
-]
-if pending:
-    raise FileNotFoundError(f"Required run outputs are missing: {', '.join(pending)}")
-
-storage_by_format = {row["storage"]: row for row in storage}
-csv_run, parquet_run = storage_by_format["csv"], storage_by_format["parquet"]
-print(f"For the selected months {csv_run['selected_months']}, the CSV query took "
-      f"{float(csv_run['seconds']):.2f} seconds and the Parquet query "
-      f"{float(parquet_run['seconds']):.2f} seconds "
-      f"({float(csv_run['seconds']) / float(parquet_run['seconds']):.2f}× elapsed-time ratio). "
-      f"Recorded executor input was {int(csv_run['bytes_read']) / 1e6:.2f} MB and "
-      f"{int(parquet_run['bytes_read']) / 1e6:.2f} MB respectively. "
-      "This is a single run on the selected months, not a general speedup guarantee.\n")
-```
-
-## Cost Benchmarks (RQ1) {#sec-benchmark}
-
-The common eligible sample requires a valid declaration date in the study period
-and positive freight, FOB value and net weight. Placeholder-freight flags remain
-visible; a small positive freight value is not automatically excluded by this
-filter. Annual and monthly trends use the declaration date, while source
-partitions identify which input file is replaced during an update.
-
-Freight burden is the ratio of total freight to total FOB, and freight per kg is
-the ratio of total freight to total net weight. The median record burden is an
-approximate 50th percentile of individual freight/FOB ratios, calculated with
-Spark `percentile_approx` at accuracy 10,000. Group tables pool the study period
-by HS2, origin country, mode and entry point, retain support counts, and mark
-groups with fewer than 30 declarations as sparse. Grouping levels represent
-separate views of the same sample; their record totals should not be added.
-
-The fixed basket uses 2019 FOB shares for HS2 × mode groups. In a target year,
-weights are renormalized over the base groups still represented; `covered_weight`
-reports their original weight sum. This limits changes in the broad product/mode
-mix but does not control for composition within those groups.
-
-```{python}
-#| echo: false
-#| output: asis
-
-groups = pd.read_csv(results_root / "benchmark/group_burden.csv",
-                     dtype={key: "str" for key in ["hs2", "origin_country", "transport_mode", "entry_code"]})
-print(f"The analysis contains {int(annual.records.sum()):,} eligible declarations. "
-      f"The outputs contain {len(annual)} annual observations and {len(groups)} grouped rows.\n")
-md_table(["Declaration year", "Eligible records", "Freight / FOB", "2019 fixed basket", "Covered weight"],
-         [(int(row.fech_year), f"{int(row.records):,}", f"{row.overall_burden:.2%}",
-           f"{row.fixed_basket_burden:.2%}", f"{row.covered_weight:.4%}")
-          for row in annual.merge(basket, on="fech_year").itertuples()])
-peak = annual.loc[annual.overall_burden.idxmax()]
-base = annual.loc[annual.fech_year == 2019].iloc[0]
-last = annual.iloc[-1]
-print(f"Aggregate burden rose from {base.overall_burden:.2%} in 2019 to a study-period "
-      f"peak of {peak.overall_burden:.2%} in {int(peak.fech_year)}, then reached "
-      f"{last.overall_burden:.2%} in {int(last.fech_year)}. "
-      f"The fixed basket's minimum covered weight was {basket.covered_weight.min():.4%}. "
-      "Its similar trajectory shows that the broad HS2/mode weighting adjustment "
-      "does not remove the rise, but it cannot identify the cause.\n")
-top_hs2 = groups.loc[groups.level == "hs2"].nlargest(5, "fob_usd")
-md_table(["HS2 (largest by pooled FOB)", "Records", "FOB share within HS2", "Freight / FOB"],
-         [(r.hs2, f"{int(r.records):,}", f"{r.fob_share:.2%}", f"{r.overall_burden:.2%}")
-          for r in top_hs2.itertuples()])
-fig, ax = plt.subplots(figsize=(8, 4))
-ax.plot(annual.fech_year, annual.overall_burden * 100, marker="o", color="#176b87", label="Actual burden")
-ax.plot(basket.fech_year, basket.fixed_basket_burden * 100, marker="s", linestyle="--",
-        color="#b3541e", label="2019 fixed basket")
-ax.set(xlabel="Declaration year", ylabel="Freight / FOB (%)")
-ax.grid(axis="y", alpha=0.25)
-ax.legend(frameon=False)
-save_figure(fig, "current_burden_trend")
-```
-
-![Annual freight burden and the 2019 fixed basket, computed from the current benchmark CSVs.](figures/current_burden_trend.png){#fig-burden fig-alt="Actual and fixed-basket freight burden rise sharply in 2021 and peak in 2022, decline in 2023 and rise moderately in 2024."}
-
-## Out-of-Time Prediction (RQ2) {#sec-model}
-
-Both models predict `log1p(freight_usd)` with Spark linear regression, using ridge
-regularization `reg_param=0.0001`, `elastic_net_param=0` and at most 100 iterations.
-The baseline uses `log1p(fob_usd)` and `log1p(net_weight_kg)`. The logistics model
-adds HS2, origin and dispatch countries, transport mode, entry point and the
-declaration month. CIF and other target-derived measures are excluded.
-String indexing, one-hot encoding and estimation are fitted on 2022 only, and
-unseen categories map to the indexer's retained category. Full preprocessing and
-regression pipelines are saved under `models/baseline/` and `models/logistics/`.
-
-The temporal split uses 2023 for validation and threshold calibration and 2024
-for holdout evaluation. The holdout has already been viewed; it is a fixed
-evaluation year and should not be used for further tuning. MAE and RMSE below
-are on the log1p freight scale, not dollars or percentage errors.
-
-```{python}
-#| echo: false
-#| output: asis
-
-evaluations = pd.concat([pd.read_csv(results_root / f"modeling/errors_{split}_overall.csv")
-                        .assign(split=split) for split in ["validation", "holdout"]], ignore_index=True)
-md_table(["Split", "Model", "Records", "Log MAE", "Log RMSE"],
-         [(r.split, r.model, f"{int(r.records):,}", f"{r.log_mae:.4f}", f"{r.log_rmse:.4f}")
-          for r in evaluations.itertuples()])
-holdout = evaluations.loc[evaluations.split == "holdout"].set_index("model")
-mae_gain = 1 - holdout.loc["logistics", "log_mae"] / holdout.loc["baseline", "log_mae"]
-rmse_gain = 1 - holdout.loc["logistics", "log_rmse"] / holdout.loc["baseline", "log_rmse"]
-print(f"On the 2024 evaluation sample, adding logistics features reduced aggregate "
-      f"log MAE by {mae_gain:.2%} and log RMSE by {rmse_gain:.2%}.\n")
-modes = pd.read_csv(results_root / "modeling/errors_holdout_transport_mode.csv",
-                    dtype={"transport_mode": "str"})
-major_modes = modes.loc[modes.transport_mode.isin(["1", "3", "4"])]
-md_table(["Transport code", "Model", "Records", "Log MAE", "Log RMSE"],
-         [(r.transport_mode, r.model, f"{int(r.records):,}", f"{r.log_mae:.4f}", f"{r.log_rmse:.4f}")
-          for r in major_modes.sort_values(["transport_mode", "model"]).itertuples()])
-sparse = pd.read_csv(results_root / "modeling/errors_holdout_sparse_channel.csv")
-md_table(["Model", "Sparse training channel", "Evaluation records", "Log MAE", "Log RMSE"],
-         [(r.model, r.sparse_channel, f"{int(r.records):,}", f"{r.log_mae:.4f}", f"{r.log_rmse:.4f}")
-          for r in sparse.itertuples()])
-fig, axes = plt.subplots(1, 2, figsize=(9, 4))
-for ax, metric, title in zip(axes, ["log_mae", "log_rmse"], ["Log MAE", "Log RMSE"]):
-    evaluations.pivot(index="split", columns="model", values=metric).reindex(["validation", "holdout"]).plot.bar(
-        ax=ax, color=["#8799a3", "#176b87"], rot=0)
-    ax.set(xlabel="Evaluation split", ylabel=title)
-    ax.legend(title=None, frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2)
-save_figure(fig, "current_model_errors")
-```
-
-The aggregate gain is not uniform: in the current 2024 results the logistics
-model has slightly higher errors than the baseline for land transport (code 3),
-while improving the maritime and air groups. Channels with fewer than 30
-training-year declarations are labeled sparse, including unseen channels; their
-errors remain higher than those of supported channels. Very small mode groups
-cannot support stable comparisons. Additional month, HS2 and FOB-size tables are
-saved under `results/modeling/`; size buckets are approximate within-split FOB
-quantiles, so their boundaries need not match across years.
-
-![Validation and holdout errors for both models, using the latest evaluation CSVs.](figures/current_model_errors.png){#fig-model-errors fig-alt="The logistics model has lower aggregate log MAE and log RMSE than the baseline in both validation and holdout."}
-
-## Review Scoring (RQ3) {#sec-review}
-
-Review scoring uses the logistics model's log residual, observed label minus
-prediction. Thresholds are approximate 99th percentiles of 2023 residuals for
-groups with at least 30 calibration records. Each declaration uses the most
-detailed supported group in this order: HS2 × origin country × mode, HS2 × mode,
-HS2, then mode. A declaration is listed if its residual exceeds that threshold;
-records without a supported threshold are not listed.
-
-The saved review records include source file, source month, group keys, actual
-and predicted freight, residual, threshold, comparison level, calibration support,
-quality flags and rule version. The dashboard sorts by `residual - threshold`
-and can filter transport mode. The displayed freight prediction is
-`expm1(prediction)` without a correction for retransformation bias. It should not
-be interpreted as an unbiased estimate of mean dollar freight.
-
-```{python}
-#| echo: false
-#| output: asis
-
-thresholds = pd.read_csv(results_root / "review/thresholds.csv")
-monthly_review = review.groupby("month", as_index=False).listed.sum().sort_values("month")
-level_review = review.groupby("level", as_index=False).listed.sum().sort_values("listed", ascending=False)
-print(f"Rule version {', '.join(sorted(thresholds.rule_version.unique()))} has "
-      f"{len(thresholds):,} threshold rows. Scoring the 2024 source partitions produced "
-      f"{int(review.listed.sum()):,} review records.\n")
-md_table(["Selected fallback level", "Listed records"],
-         [(r.level, f"{int(r.listed):,}") for r in level_review.itertuples()])
-md_table(["2024 source month", "Listed records"],
-         [(f"{int(r.month):02d}", f"{int(r.listed):,}") for r in monthly_review.itertuples()])
-fig, ax = plt.subplots(figsize=(8, 3.7))
-ax.bar(monthly_review.month, monthly_review.listed, color="#176b87")
-ax.set(xlabel="2024 source month", ylabel="Review records", xticks=list(range(1, 13)))
-ax.grid(axis="y", alpha=0.25)
-ax.set_axisbelow(True)
-save_figure(fig, "current_review_months")
-```
-
-![Review records by source month, using the frozen model and thresholds.](figures/current_review_months.png){#fig-review-months fig-alt="Monthly review counts range from roughly 2,400 to 4,200 records, with November the largest count."}
-
-The threshold percentile controls the calibration rule within each group; it
-does not guarantee a 1% listing rate in a later year. These are leads for manual
-review, not verified errors or fraud labels. The project has no adjudicated
-labels with which to estimate review precision or recall.
-
-## Incremental Update and Query Prototype {#sec-system}
-
-The demonstration reprocesses the November 2024 source file in the completed
-2012–2024 history to exercise the arrival workflow. The
-updater reads its current S3 ETag and appends a start event. A's cleaning rules
-replace only the November source partition. B's benchmarks then refresh from
-the complete curated history, including November. The scoring stage selects
-eligible November declarations and passes them to C's frozen logistics model
-and calibrated thresholds. After the review partition is written and the source
-version is rechecked, the registry records success and both row counts.
-
-A second run skips a successful source version before starting Spark. A failed
-attempt remains eligible for retry. The monthly Airflow DAG has six tasks: find,
-clean, refresh benchmarks, score, register and publish. The CLI implements the
-first five steps. Publication runs after successful data processing or a
-successful-source skip, so a failed publication can be retried without repeating
-Spark work. Skip detection uses source URI and ETag; after model/rule changes,
-explicitly force reprocessing and use matching versioned thresholds.
-
-The full Airflow DAG has ten tasks: check A, build B, train C, evaluate validation,
-evaluate holdout, calibrate, score, collect metadata, upload a release, and verify
-the release. It starts from A's existing cleaned data. Both DAGs are manually
-triggered. Airflow runs in its own environment and executes project tasks through
-the project interpreter; the demo uses SQLite and SequentialExecutor.
-
-Dashboard CSVs and a manifest are written under a new `dashboard/releases/`
-prefix. Coverage, count agreement and C file hashes are checked before replacing
-`dashboard/current.json`. The default Streamlit source follows that pointer for
-the small tables. Individual review records are queried from current Parquet
-with DuckDB. The five pages cover Home, Cost Overview, Comparable Groups, Review
-List and Model Evaluation. Local snapshot mode supports offline analysis views;
-the Home page reports when no published release is reachable.
-
-```{python}
-#| echo: false
-#| output: asis
-
-md_table(["Airflow run", "DAG state", "Successful tasks", "Skipped tasks"],
-         [(r["run_id"], r["state"], sum(t["state"] == "success" for t in r["tasks"]),
-           sum(t["state"] == "skipped" for t in r["tasks"])) for r in run["airflow_runs"]])
-update = run["monthly_update"]
-print(f"The executed {update['month']} update retained {update['cleaned']:,} cleaned "
-      f"declarations and wrote {update['listed']:,} review records. "
-      "Object-ETag comparisons confirmed unchanged imports outside that source month "
-      "and unchanged model/threshold objects. The repeated run launched no Spark "
-      f"application, and the registry retained {update['registry_events']} events "
-      "(start and success).\n")
-stage_labels = ["B benchmarks", "C training", "C validation", "C holdout", "C calibration",
-                "C scoring", "D cleaning", "D benchmarks", "D scoring"]
-md_table(["Stage", "UTC start", "Workers", "Successful tasks", "Failed attempts"],
-         [(label, datetime.fromtimestamp(a["start_ms"] / 1000, timezone.utc).strftime("%m-%d %H:%M"),
-           a["successful_worker_hosts"], a["successful_tasks"], a["failed_task_attempts"])
-          for label, a in zip(stage_labels, run["spark_applications"], strict=True)])
-print("Workers counts hosts with successful tasks. Full application IDs and exact "
-      "timestamps are retained in `results/incremental/full_pipeline_run.json`.\n")
-ui = run["ui_checks"]
-print(f"All {len(ui['pages'])} Streamlit pages passed application checks against "
-      f"published release `{ui['release_id']}`. The November review query and transport-mode "
-      "filter were checked, and the local HTTP health endpoints responded successfully. "
-      "These server-side checks do not configure a viewer's SSH tunnel or browser.\n")
-```
-
-The successful task histories and worker evidence establish a real S3 execution
-alongside the local tests. Tests cover partition replacement, retry behavior,
-repeat detection, empty review output and publication safeguards. Existing
-dashboard screenshots in `report/figures/` predate this full run and are retained
-as historical illustrations; the figures and tables above are regenerated from
-the current outputs.
-
-## Limitations {#sec-limits}
-
-The source unit is a declaration, and reported freight can reflect allocation or
-reporting conventions. The cleaned data retain flagged records, and the positive
-analysis filter still includes some very small placeholder-like freight values.
-Country and product codes, missing categories and changes in composition limit
-the interpretation of pooled comparisons. A high ratio or residual alone does
-not establish an error, fraud or an avoidable logistics cost.
-
-The models use one training year and a fixed, already-viewed holdout. Reported
-errors have no estimated confidence intervals, and aggregate improvements can
-hide deterioration within individual modes. The fixed basket controls only its
-chosen broad weights; neither it nor the regression identifies a causal effect.
-Residual thresholds lack labeled review outcomes and may drift over time.
-
-Operationally, monthly updates rebuild B over the full history and therefore are
-not constant-cost incremental aggregations. The release switch protects the
-small dashboard tables, but current review Parquet and all processing tables do
-not share one transaction. The registry is append-only and assumes one writer
-per output prefix. The publisher checks the configured full study coverage and
-expects local C evaluation CSVs; it is not a general service for arbitrary future
-years. A changed source month also requires renewed A quality/reconciliation
-audits if those report summaries are to describe the new data. The verified
-monthly exercise used the same input version, so the saved A audit remains valid.
-
-## Related Work {#sec-related}
-
-@graziano2023trade studies Colombian imports during the pandemic using local
-mobility shocks and port information to distinguish disruptions along the supply
-chain. Its emphasis on quantities, prices and shipping costs motivates retaining
-separate value, weight and freight measures in this descriptive workflow.
-[May 2023 working paper](https://citp.ac.uk/wp-content/uploads/Final_trade_covid.pdf).
-
-@pulidopescador2024domestic analyzes the Colombian welfare effects of the
-2020–2023 container-freight disruption using a quantitative trade model and an
-instrumental-variable approach. This project instead supplies descriptive
-benchmarks, prediction comparisons and operational review outputs; it does not
-estimate that paper's welfare effects or trade elasticities.
-[Banco de la República working paper 1288](https://repositorio.banrep.gov.co/handle/20.500.12134/11038).
-
-## Reproducibility {#sec-repro}
-
-Install the project requirements and editable package in `.venv`; configure
-`RAW_URI`, `CURATED_URI` and `AWS_REGION` using `.env.example`. AWS credentials
-remain in the normal provider chain. The verified Spark cluster uses version
-3.5.7 and Java 17 on all three nodes. Airflow 2.11.0 has a separate environment;
-the exact startup instructions are in `docs/DEMO.md`.
-
-After A exists and the Spark master/workers are running, these commands on the
-master run the full B/C/publication workflow and the monthly workflow:
-
-```bash
-bash scripts/start-demo.sh
-source scripts/demo-env.sh
-airflow dags unpause colombia_impo_dashboard_pipeline
-airflow dags trigger colombia_impo_dashboard_pipeline
-# After the full run succeeds:
-airflow dags unpause colombia_impo_monthly_update
-airflow dags trigger colombia_impo_monthly_update \
-  --conf '{"month":"2024-11","force":false}'
-# After it succeeds, trigger the same month again to verify the skip.
-```
-
-Forward master ports 8501 and 8082 to the viewer's computer, then open the local
-forwarded addresses for Streamlit and Airflow. A direct `localhost` link on the
-viewer computer requires that forwarding. The private login file is
-`data/airflow/ui-credentials.json`. The update uses the cleaning cutoff in
-`configs/pipeline.yaml` and the grouping
-levels, minimum support and fixed-basket base year in `configs/benchmark.yaml`.
-`configs/modeling.yaml` defines C's model specification. The configured review
-rule is `v1` in `configs/review.yaml`. Each attempt records the rule version and
-the monthly file ETag. After publishing a new rule, use `--force` to rescore
-the same file. For an offline analysis-page demonstration, run
-`DASHBOARD_SOURCE=snapshot .venv/bin/python -m streamlit run app/Home.py`.
-
-This report uses only checked-in-sized CSV/JSON artifacts under `results/`.
-Its code regenerates the three current figures without starting Spark or reading
-S3. Render instructions are in `report/README.md`. The audit records the base
-Git commit and that the execution used working-tree changes; it is not a claim
-that all executed changes had been committed. The AWS nodes were left running
-after the demonstration, as recorded in `docs/CLOUD_USAGE_LOG.md`.
+**Owner: Bo · Length: 450–600 words**
+
+::: {.callout-important title="Bo — Required References"}
+Cite external background claims, prior studies, data sources, and technical foundations. **Use `@citation_key` in the text and add verified entries to `report/references.bib`.** Check existing entries before citing them. Section 1.2 must engage with relevant research.
+:::
+
+### Research Context and Motivation
+
+**Writing guidance:** Explain the importance of import freight costs and the need to compare declarations in their value, weight, and logistics context. Cite external background claims and add the sources to `.bib`.
+
+[Write here]
+
+### Related Literature
+
+**Writing guidance:** Review relevant studies and position the descriptive, predictive, and review components of this project. **Cite the studies in the text and add their entries to `references.bib`.**
+
+[Write here]
+
+### Research Questions and Contributions
+
+**Writing guidance:** State RQ1 on temporal and group differences, RQ2 on out-of-time prediction, and RQ3 on manual review; summarize the engineering contribution.
+
+[Write here]
+
+## Data and Computational Methods {#sec-data}
+
+**Owner: Bo · Length: 800–1,000 words**
+
+### Data Source, Coverage, and Unit of Analysis
+
+**Writing guidance:** Describe the source, coverage, scale, and fields. Distinguish declarations from shipments and source-file dates from declaration dates. **Cite the data source and add its entry to `references.bib`.**
+
+**Suggested table:** Dataset overview.
+
+[Write here]
+
+### Data Preprocessing and Quality Assessment
+
+**Writing guidance:** Describe consequential cleaning rules, quality flags, and exceptional cases. Distinguish flagged records from excluded records.
+
+[Write here]
+
+### Data Reconciliation and Sample Definition
+
+**Writing guidance:** Report record-count and FOB reconciliation, explain exclusions, and define the common analytical sample.
+
+**Suggested table:** Raw, curated, and eligible sample counts.
+
+[Write here]
+
+### Spark Cluster Architecture and Execution
+
+**Writing guidance:** Describe the master, two workers, and resource configuration. Use task evidence to establish participation on both workers and distinguish separate executions. Cite official technical documentation in `.bib`; link to repository execution evidence.
+
+**Suggested figure:** End-to-end architecture.
+**Suggested table:** Spark execution evidence.
+
+[Write here]
+
+### Partitioned Storage and Query Performance
+
+**Writing guidance:** Explain partitioned Parquet and compare CSV and Parquet for the same query, stating the measurement scope. Cite official documentation for external claims about storage mechanisms and add entries to `.bib`.
+
+**Suggested table:** Storage and query comparison.
+
+[Write here]
+
+## Exploratory Data Analysis {#sec-eda}
+
+**Owner: Jing · Length: 400–600 words**
+
+::: {.callout-important title="Jing — Required References"}
+Cite external explanations and methodological sources for measures or fixed-basket comparisons. **Use `@citation_key` in the text and add verified entries to `report/references.bib`.** Identify the artifacts behind original results; those results do not each require an external paper. Refer to the established cleaning rules rather than repeating them.
+:::
+
+### Distributional Characteristics
+
+**Writing guidance:** Use distributions checked against final data to examine skewness and heavy tails; explain the plotting scale. Verify historical EDA figures before using them as final evidence.
+
+**Suggested figure:** Selected distribution panels.
+
+[Write here]
+
+### Trade Composition and Concentration
+
+**Writing guidance:** Describe concentration across major products, origins, and transport modes. Specify the denominator for each share.
+
+**Suggested figure or table:** Trade-composition summaries.
+
+[Write here]
+
+### Implications for Analytical Design
+
+**Writing guidance:** Explain how these observations motivate ratio measures, group comparisons, and conditional prediction. Cite external mechanism claims and add sources to `.bib`.
+
+[Write here]
+
+## Temporal and Cross-Group Variation in Freight Burden {#sec-benchmark}
+
+**Owner: Jing · Length: 900–1,200 words**
+
+### Measurement and Comparison Framework
+
+**Writing guidance:** Define aggregate burden, freight per kilogram, and median record burden. Describe support, sparse groups, and annual-plot selection rules.
+
+[Write here]
+
+### Temporal Patterns, 2012–2024
+
+**Writing guidance:** Use monthly and annual results to describe the long-run baseline, rise, decline, and endpoint. Temporal coincidence alone does not establish causality.
+
+**Suggested figure:** Monthly and annual freight trends.
+
+[Write here]
+
+### Fixed-Basket Adjustment for Trade Composition
+
+**Writing guidance:** Explain the 2019 weights, coverage, and findings without claiming a complete price/composition decomposition. **Cite any external methodological source and add its entry to `.bib`.**
+
+**Suggested figure:** Actual burden versus the 2019 fixed basket.
+
+[Write here]
+
+### Heterogeneity by Product and Country of Origin
+
+**Writing guidance:** Select informative product and origin comparisons, interpreting burden alongside FOB shares. Verify code labels against their source definitions.
+
+**Suggested figures:** Product trends; origin-country trends.
+
+[Write here]
+
+### Heterogeneity by Transport Mode and Entry Point
+
+**Writing guidance:** Compare major modes and entry points, considering recovery paths and support. Unadjusted group differences do not establish efficiency differences.
+
+**Suggested figures:** Transport-mode trends; entry-point trends.
+
+[Write here]
+
+### Synthesis of Descriptive Findings
+
+**Writing guidance:** Answer RQ1, state the interpretation limits, and motivate the prediction question.
+
+[Write here]
+
+## Out-of-Time Prediction of Freight Costs {#sec-model}
+
+**Owner: Yanmin · Length: 900–1,200 words**
+
+::: {.callout-important title="Yanmin — Required References"}
+Cite appropriate foundations for modeling, regularization, temporal evaluation, preprocessing, and quantile thresholds. **Use `@citation_key` in the text and add verified entries to `report/references.bib`.** Use Spark MLlib documentation for implementation details; external documentation does not establish execution or empirical results.
+:::
+
+### Baseline and Logistics Model Specifications
+
+**Writing guidance:** Compare features, target transformation, Spark MLlib pipelines, and parameters. **Cite model and tool foundations and add entries to `.bib`.**
+
+**Suggested table:** Model specifications.
+
+[Write here]
+
+### Temporal Validation and Leakage Prevention
+
+**Writing guidance:** Explain 2022 training, 2023 validation, and 2024 evaluation, including preprocessing fitting, excluded target-derived fields, and unseen categories. Cite external evaluation-method sources and add entries to `.bib`.
+
+[Write here]
+
+### Aggregate Predictive Performance
+
+**Writing guidance:** Report validation and holdout errors and relative improvements. Interpret log MAE/RMSE accurately; they are neither accuracy scores nor dollar errors.
+
+**Suggested figure:** Overall model performance.
+
+[Write here]
+
+### Heterogeneity in Predictive Performance
+
+**Writing guidance:** Summarize key results by month, product, mode, size, and sparse channel, including groups without improvement. Link to complete tables.
+
+**Suggested table or figure:** Selected subgroup comparisons.
+
+[Write here]
+
+### Summary of Predictive Findings
+
+**Writing guidance:** Answer RQ2, qualify the aggregate improvement, and introduce manual review.
+
+[Write here]
+
+## Residual-Based Prioritization for Manual Review {#sec-review}
+
+**Owner: Yanmin · Length: 600–800 words**
+
+### Residual Definition and Threshold Calibration
+
+**Writing guidance:** Define residuals, calibration year, quantile thresholds, and listing rules. Cite external method sources in `.bib`; identify project-specific rules as design choices.
+
+[Write here]
+
+### Comparable-Group Hierarchy and Minimum Support
+
+**Writing guidance:** Explain minimum support, the fallback hierarchy, and handling when no supported threshold exists.
+
+[Write here]
+
+### Review Outcomes and Traceability
+
+**Writing guidance:** Report review counts, monthly patterns, selected levels, and provenance fields. Distinguish counts from listing rates.
+
+**Suggested figure:** Review counts and fallback-level distribution.
+
+[Write here]
+
+### Interpretation and Scope of Review Outcomes
+
+**Writing guidance:** Answer RQ3 and explain the absence of adjudicated labels. Listings do not establish errors or fraud.
+
+[Write here]
+
+## Workflow Orchestration and Query Application {#sec-system}
+
+**Owner: Tianwei · Length: 650–850 words**
+
+::: {.callout-important title="Tianwei — Required References for the Main Text"}
+**Cite applicable sources for Airflow, registry/publication design, application technology, and comparisons with prior research; add verified entries to `report/references.bib`.** Support execution claims with repository evidence rather than external literature.
+:::
+
+### Monthly Data Update Procedure
+
+**Writing guidance:** Use the demonstration month to explain partition replacement, benchmark refresh, frozen-model scoring, registration, and publication. Identify it as a simulated historical arrival.
+
+**Suggested figure:** Monthly update workflow.
+
+[Write here]
+
+### Processing Registry and Repeated-Input Handling
+
+**Writing guidance:** Describe source versions, success registration, repeated-input skips, and retry limits. Do not claim unverified global transaction guarantees.
+
+[Write here]
+
+### Workflow Orchestration and Execution Verification
+
+**Writing guidance:** Describe task dependencies and actual trigger behavior, reporting update and repeat-run evidence. **Cite official Airflow documentation and add its entry to `.bib`.**
+
+**Suggested table:** Workflow validation results.
+
+[Write here]
+
+### Interactive Query Interface
+
+**Writing guidance:** Use current screenshots to explain user tasks, data access, and deployment limits. Cite official technical documentation where applicable and add entries to `.bib`.
+
+**Suggested figure:** Application screenshots.
+
+[Write here]
+
+## Discussion {#sec-discussion}
+
+**Owner: Tianwei · Length: 350–450 words**
+
+### Integrated Interpretation and Implications
+
+**Writing guidance:** Connect the three research questions and system contribution. **Cite comparisons with prior research and add any new entries to `.bib`.** Avoid repeating every numerical result.
+
+[Write here]
+
+### Limitations and Future Directions
+
+**Writing guidance:** Discuss consequential data, evaluation, and operational limitations and targeted improvements. Do not present future work as completed.
+
+[Write here]
+
+## Conclusion {#sec-conclusion}
+
+**Owner: Tianwei · Length: 150–200 words**
+
+**Writing guidance:** Answer the three questions briefly and summarize the engineering contribution without adding new analysis or repeating the Discussion.
+
+[Write here]
+
+## Code Availability and Reproducibility {.unnumbered #sec-repro}
+
+Code and results are available in the [project repository](https://github.com/yg452-cloud/dsan6000-final-project). To reproduce the analysis and application, follow the [Spark pipeline guide](https://github.com/yg452-cloud/dsan6000-final-project/blob/main/docs/SPARK_PIPELINE.md) and [system guide](https://github.com/yg452-cloud/dsan6000-final-project/blob/main/docs/DEMO.md). To generate the report, follow the [report setup instructions](https://github.com/yg452-cloud/dsan6000-final-project/blob/main/report/README.md) and run `quarto render report` from the repository root. The raw data are stored at `s3://dsan6000-final/colombia-customs/`, and the processed project data are stored at `[INSERT PROCESSED S3 URI]`.
+
+## References {.unnumbered}
+
+::: {#refs}
+:::
