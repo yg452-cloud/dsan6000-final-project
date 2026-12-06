@@ -5,12 +5,15 @@ Data: the 156 Impo CSVs for 2012–2024. The sample is the 41,380,303 records wi
 Reproduce (the figures read the Parquet written by the Spark pipeline on S3; see the root `README.md` for setup):
 
 ```bash
-.venv/bin/python pipeline/build_manifest.py   # list the 156 monthly CSVs on S3
-.venv/bin/python pipeline/ingest_spark.py     # PySpark: clean and write <CURATED_URI>imports_spark/ (about 11 minutes locally)
+.venv/bin/python -m colombia_impo.pipeline.build_manifest  # list the 156 monthly CSVs on S3
+.venv/bin/python -m colombia_impo.pipeline.ingest_spark    # PySpark: clean and write <CURATED_URI>imports_spark/ (about 11 minutes locally)
 .venv/bin/python eda/core_figures.py          # redraw Figures 1–5 in the shared style
 .venv/bin/python eda/supplementary_figures.py # Figures 6–8 and summary tables
 .venv/bin/python eda/build_report.py          # build eda/report/Colombia_Customs_EDA.html
 ```
+
+`build_report.py` edits the team's original EDA page, which is no longer tracked. Restore it first with
+`git show 5af2d3a:eda/report/Colombia_Customs_EDA_original.html > eda/report/Colombia_Customs_EDA_original.html`.
 
 | Figure | Research question | File |
 |---|---|---|
