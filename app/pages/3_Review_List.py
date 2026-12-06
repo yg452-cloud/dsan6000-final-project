@@ -18,7 +18,7 @@ except (OSError, ValueError):
     st.info("Dashboard data is not available yet. Check the Airflow run, or select Repository snapshot.")
     st.stop()
 if not individual:
-    st.caption("C's existing 2024 review totals, reused without retraining. These are monthly summaries; individual declarations require the scored review table.")
+    st.caption("Existing 2024 review totals, reused without retraining. These are monthly summaries; individual declarations require the scored review table.")
     summary = load_review_summary(year, month, source)
     if summary.empty:
         st.info("The repository has no published summary for this month.")
