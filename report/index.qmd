@@ -1,6 +1,5 @@
 ---
-title: "Colombian Import Freight Costs, 2012–2024"
-subtitle: "Long-Term Patterns, Prediction, and Review"
+title: "Colombian Import Freight Costs, 2012–2024: Temporal Patterns, Predictive Modeling, and Residual-Based Review"
 author:
   - name: Bo Zhu
     affiliation: Georgetown University
@@ -28,6 +27,9 @@ This is a collaborative writing framework, not a submission-ready manuscript. Wo
 - **Jing**: Sections 3–4; final editing, publication, and submission.
 - **Yanmin**: Sections 5–6.
 - **Tianwei**: Abstract (in the YAML header above) and Sections 7–9.
+- Define the common sample in Section 2.2 and the freight measures in Section 2.3. Define other measures at first use and cross-reference rather than redefining them.
+- In each results section, develop a claim supported by a quantitative comparison, interpret its relevance to the research question, and state its limits. Do not merely describe every plotted line or claim statistical significance without a test.
+- Distinguish empirical findings, methodological design choices, and verified engineering capabilities; using a tool alone is not a novel research contribution.
 - Use verified repository artifacts for results and figures. Link to detailed code, complete tables, and execution evidence; no appendix is planned.
 - Work on the shared branch. Synchronize before editing and commit only your assigned changes. If a push is rejected, synchronize and resolve conflicts; do not force-push.
 - **References require both an in-text Quarto citation (`@citation_key`) and a verified entry in `report/references.bib`. A bare URL is not a substitute for a bibliographic citation. Never invent sources.**
@@ -48,62 +50,61 @@ Cite external background claims, prior studies, data sources, and technical foun
 
 ### Research Context and Motivation
 
-**Writing guidance:** Explain the importance of import freight costs and the need to compare declarations in their value, weight, and logistics context. Cite external background claims and add the sources to `.bib`.
+**Writing guidance:** Explain the substantive importance of import freight costs and why declarations must be compared in their value, weight, and logistics context. Support external background claims with citations and verified entries in `references.bib`.
 
 [Write here]
 
-### Related Literature
+### Related Literature and Research Positioning
 
-**Writing guidance:** Review relevant studies and position the descriptive, predictive, and review components of this project. **Cite the studies in the text and add their entries to `references.bib`.**
+**Writing guidance:** Organize relevant literature around trade/transport costs, contextual freight prediction, and residual-based screening where suitable sources exist. Explain how the project relates to these approaches and what its integrated workflow adds. **Cite the actual studies and add verified entries to `references.bib`.** State a bounded project contribution; do not assert an unexplored research gap from only two papers or treat tool documentation as substantive literature.
 
 [Write here]
 
 ### Research Questions and Contributions
 
-**Writing guidance:** State RQ1 on temporal and group differences, RQ2 on out-of-time prediction, and RQ3 on manual review; summarize the engineering contribution.
+**Writing guidance:** State RQ1 on temporal/group variation, RQ2 on the incremental out-of-time predictive value of logistics features beyond value and weight, and RQ3 on traceable manual-review prioritization. Distinguish empirical findings from engineering contributions. Claim only what the saved results and execution evidence can establish; do not claim methodological novelty merely from combining tools.
 
 [Write here]
 
 ## Data and Computational Methods {#sec-data}
 
-**Owner: Bo · Length: 800–1,000 words**
+**Owner: Bo · Length: 950–1,150 words**
 
-### Data Source, Coverage, and Unit of Analysis
+### Data Source and Study Coverage
 
-**Writing guidance:** Describe the source, coverage, scale, and fields. Distinguish declarations from shipments and source-file dates from declaration dates. **Cite the data source and add its entry to `references.bib`.**
+**Writing guidance:** Describe source, 2012–2024 coverage, scale, fields, and the declaration as the unit of analysis. Distinguish declarations from shipments and source-file dates from declaration dates. **Cite the data source and add its entry to `references.bib`.**
 
-**Suggested table:** Dataset overview.
-
-[Write here]
-
-### Data Preprocessing and Quality Assessment
-
-**Writing guidance:** Describe consequential cleaning rules, quality flags, and exceptional cases. Distinguish flagged records from excluded records.
+**Suggested figures/tables:** Dataset overview.
 
 [Write here]
 
-### Data Reconciliation and Sample Definition
+### Data Quality, Reconciliation, and Sample Definition
 
-**Writing guidance:** Report record-count and FOB reconciliation, explain exclusions, and define the common analytical sample.
+**Writing guidance:** Integrate consequential cleaning rules, quality flags, malformed-row accounting, and record-count/FOB reconciliation. Define the shared `eligible()` sample once and distinguish flags from exclusions, including positive placeholder-like freight retained by the filter. Explain how these choices constrain interpretation. Use `results/pipeline/` and `common/sample.py`; define freight measures in the following subsection.
 
-**Suggested table:** Raw, curated, and eligible sample counts.
+**Suggested figures/tables:** Raw, curated, and eligible counts; concise quality/reconciliation evidence.
 
 [Write here]
 
-### Spark Cluster Architecture and Execution
+### Analytical Measures {#sec-measures}
 
-**Writing guidance:** Describe the master, two workers, and resource configuration. Use task evidence to establish participation on both workers and distinguish separate executions. Cite official technical documentation in `.bib`; link to repository execution evidence.
+**Writing guidance:** Define the three shared freight measures here once: aggregate burden = sum(freight)/sum(FOB); freight per kilogram = sum(freight)/sum(net weight); median record burden = the approximate median of individual freight/FOB ratios. State percentage versus USD/kg units, denominators, declaration-date aggregation, and Spark approximate-median accuracy of 10,000. Explain why ratios of sums differ from the mean or median of record ratios and what each measure captures. Use `src/colombia_impo/benchmark/metrics.py` and the common eligible sample as the authoritative implementation; later chapters should reference @sec-measures rather than repeat these definitions. Cite any external methodological sources and add verified entries to `references.bib`.
 
-**Suggested figure:** End-to-end architecture.
-**Suggested table:** Spark execution evidence.
+[Write here]
+
+### Distributed Execution
+
+**Writing guidance:** Describe the master, two workers, and resource configuration. Use executor and application records to establish successful work on both hosts across relevant stages, distinguishing separate executions. Explain the computational role of the cluster without unsupported single-machine memory or scaling claims. Cite official technical sources in `.bib` and link actual execution evidence.
+
+**Suggested figures/tables:** End-to-end architecture; compact Spark task-evidence table.
 
 [Write here]
 
 ### Partitioned Storage and Query Performance
 
-**Writing guidance:** Explain partitioned Parquet and compare CSV and Parquet for the same query, stating the measurement scope. Cite official documentation for external claims about storage mechanisms and add entries to `.bib`.
+**Writing guidance:** Explain source-year/month partitioning and Parquet. Compare the same CSV/Parquet aggregation using `storage_benchmark.csv`, reporting selected months, timing boundaries, input bytes, and result agreement. Interpret the observed performance without extrapolating one measurement to a general speedup guarantee. Cite official documentation for external storage claims and add entries to `.bib`.
 
-**Suggested table:** Storage and query comparison.
+**Suggested figures/tables:** Storage/query comparison.
 
 [Write here]
 
@@ -115,73 +116,69 @@ Cite external background claims, prior studies, data sources, and technical foun
 Cite external explanations and methodological sources for measures or fixed-basket comparisons. **Use `@citation_key` in the text and add verified entries to `report/references.bib`.** Identify the artifacts behind original results; those results do not each require an external paper. Refer to the established cleaning rules rather than repeating them.
 :::
 
-### Distributional Characteristics
+### Freight Distribution
 
-**Writing guidance:** Use distributions checked against final data to examine skewness and heavy tails; explain the plotting scale. Verify historical EDA figures before using them as final evidence.
+**Writing guidance:** Use `eda/figures/fig1_freight_distribution.png` to examine skewness and heavy tails and explain the plotting scale. Verify the historical EDA sample and provenance against the final analysis before reusing values. Discuss the analytical consequences, rather than simply describing the histogram.
 
-**Suggested figure:** Selected distribution panels.
-
-[Write here]
-
-### Trade Composition and Concentration
-
-**Writing guidance:** Describe concentration across major products, origins, and transport modes. Specify the denominator for each share.
-
-**Suggested figure or table:** Trade-composition summaries.
+**Suggested figures/tables:** Verified freight distribution.
 
 [Write here]
 
-### Implications for Analytical Design
+### Freight, Cargo Value, and Weight
 
-**Writing guidance:** Explain how these observations motivate ratio measures, group comparisons, and conditional prediction. Cite external mechanism claims and add sources to `.bib`.
+**Writing guidance:** Use `eda/figures/fig6_scale_relationship.png`, `fig6_binned_quantiles.csv`, and `supplementary_stats.csv` to quantify scale relationships and variation conditional on value or weight, including mode differences. Distinguish association from predictive validation: these observations motivate the scale baseline and contextual features but do not establish their out-of-time improvement.
+
+**Suggested figures/tables:** Freight–value and freight–weight relationships.
+
+[Write here]
+
+### Trade-Channel Support and Analytical Implications
+
+**Writing guidance:** Use `eda/figures/fig8_channel_support.png` and `fig8_bucket_shares.csv` to contrast the shares of sparse channels, records, and FOB. Explain why ratio measures, supported group comparisons, conditional prediction, and fallback rules are appropriate. The exploratory origin × entry point × mode × year grouping differs from the final calibration hierarchy; do not substitute its statistics for calibration-group support. Cite external methodological claims and add entries to `.bib`.
+
+**Suggested figures/tables:** Exploratory channel support.
 
 [Write here]
 
 ## Temporal and Cross-Group Variation in Freight Burden {#sec-benchmark}
 
-**Owner: Jing · Length: 900–1,200 words**
+**Owner: Jing · Length: 1,000–1,300 words**
 
-### Measurement and Comparison Framework
+### Comparison Design
 
-**Writing guidance:** Define aggregate burden, freight per kilogram, and median record burden. Describe support, sparse groups, and annual-plot selection rules.
-
-[Write here]
-
-### Temporal Patterns, 2012–2024
-
-**Writing guidance:** Use monthly and annual results to describe the long-run baseline, rise, decline, and endpoint. Temporal coincidence alone does not establish causality.
-
-**Suggested figure:** Monthly and annual freight trends.
+**Writing guidance:** Apply the shared measures defined in @sec-measures and refer to @sec-data for eligibility without repeating formulas or cleaning rules. Explain grouping dimensions, record/FOB support, shares and their denominators, sparse-group rules, and the distinction between pooled and annual support. Describe fixed pooled-FOB selection of major groups and why it is a retrospective descriptive comparison; grouping levels are separate views of the same sample, not additive datasets.
 
 [Write here]
 
-### Fixed-Basket Adjustment for Trade Composition
+### Long-Term Trends in Freight Burden
 
-**Writing guidance:** Explain the 2019 weights, coverage, and findings without claiming a complete price/composition decomposition. **Cite any external methodological source and add its entry to `.bib`.**
+**Writing guidance:** Use `results/benchmark/trend_monthly.csv` and `trend_annual.csv` to connect the long-run baseline, rise, decline, and endpoint. Quantify key comparisons, distinguishing percentage points from relative changes. Explain how monthly evidence complements annual summaries and whether freight per kilogram and record-level medians tell the same story. Temporal coincidence does not establish a causal mechanism.
 
-**Suggested figure:** Actual burden versus the 2019 fixed basket.
-
-[Write here]
-
-### Heterogeneity by Product and Country of Origin
-
-**Writing guidance:** Select informative product and origin comparisons, interpreting burden alongside FOB shares. Verify code labels against their source definitions.
-
-**Suggested figures:** Product trends; origin-country trends.
+**Suggested figures/tables:** Monthly and annual freight trends.
 
 [Write here]
 
-### Heterogeneity by Transport Mode and Entry Point
+### Composition Adjustment Using a Fixed Basket
 
-**Writing guidance:** Compare major modes and entry points, considering recovery paths and support. Unadjusted group differences do not establish efficiency differences.
+**Writing guidance:** Use `results/benchmark/fixed_basket.csv` to explain the 2019 HS2 × mode FOB weights, renormalization, and covered weight. Compare actual and fixed-basket trajectories and quantify informative differences to assess sensitivity to this composition adjustment. Explain what remains uncontrolled within broad groups; this is neither a complete price/composition decomposition nor causal identification. **Cite external methodological sources in the text and add verified entries to `.bib`.**
 
-**Suggested figures:** Transport-mode trends; entry-point trends.
+**Suggested figures/tables:** Actual burden versus the 2019 fixed basket, with coverage information.
 
 [Write here]
 
-### Synthesis of Descriptive Findings
+### Annual Trajectories by Product and Country of Origin
 
-**Writing guidance:** Answer RQ1, state the interpretation limits, and motivate the prediction question.
+**Writing guidance:** Use the December 5 supplementary annual-group results for 2012–2024. Provide pooled group levels/support as useful context, then compare fixed major groups on annual burden, FOB shares, peak timing, and recovery. Select informative contrasts and quantify their magnitude rather than narrating every line. Verify source code labels and distinguish a change within a broad group from an identified cause of the aggregate trend.
+
+**Suggested figures/tables:** `report/figures/annual_groups_hs2.png`; `report/figures/annual_groups_origin_country.png`. In manuscript image links, use `figures/...`.
+
+[Write here]
+
+### Annual Trajectories by Transport Mode and Entry Point
+
+**Writing guidance:** Compare major modes and entry points using the supplementary annual results, pooled context where useful, annual FOB shares, and support. Interpret different peak/recovery paths; sparse or absent group-years are gaps, not zeros. Consider product/route composition before interpreting differences; do not infer efficiency effects or aggregate contributions without the appropriate adjustment. Close the chapter with a concise answer to RQ1 integrating aggregate, fixed-basket, and group evidence, stating interpretation limits and motivating prediction.
+
+**Suggested figures/tables:** `report/figures/annual_groups_transport_mode.png`; `report/figures/annual_groups_entry_code.png`.
 
 [Write here]
 
@@ -193,39 +190,27 @@ Cite external explanations and methodological sources for measures or fixed-bask
 Cite appropriate foundations for modeling, regularization, temporal evaluation, preprocessing, and quantile thresholds. **Use `@citation_key` in the text and add verified entries to `report/references.bib`.** Use Spark MLlib documentation for implementation details; external documentation does not establish execution or empirical results.
 :::
 
-### Baseline and Logistics Model Specifications
+### Model Specification and Temporal Evaluation
 
-**Writing guidance:** Compare features, target transformation, Spark MLlib pipelines, and parameters. **Cite model and tool foundations and add entries to `.bib`.**
+**Writing guidance:** Describe the scale baseline and logistics feature sets, `log1p` target/features, Spark MLlib preprocessing, regularized linear regression, and parameters using `configs/modeling.yaml` and `src/colombia_impo/modeling/`. Explain 2022 training, 2023 validation, and 2024 evaluation; training-only fitting, excluded target-derived fields, and unseen-category handling. State that 2024 has already been viewed and is not available for further tuning as an untouched holdout. **Cite relevant methodological and official implementation sources and add verified `.bib` entries.**
 
-**Suggested table:** Model specifications.
-
-[Write here]
-
-### Temporal Validation and Leakage Prevention
-
-**Writing guidance:** Explain 2022 training, 2023 validation, and 2024 evaluation, including preprocessing fitting, excluded target-derived fields, and unseen categories. Cite external evaluation-method sources and add entries to `.bib`.
+**Suggested figures/tables:** Model/feature comparison and temporal split.
 
 [Write here]
 
 ### Aggregate Predictive Performance
 
-**Writing guidance:** Report validation and holdout errors and relative improvements. Interpret log MAE/RMSE accurately; they are neither accuracy scores nor dollar errors.
+**Writing guidance:** Use `errors_validation_overall.csv` and `errors_holdout_overall.csv` to compare log MAE and log RMSE on the same samples and quantify relative gains. Interpret what the metrics establish on the log1p scale; do not call them accuracy, dollar errors, or direct percentage errors. Discuss differences across evaluation years rather than reporting a single favorable number.
 
-**Suggested figure:** Overall model performance.
-
-[Write here]
-
-### Heterogeneity in Predictive Performance
-
-**Writing guidance:** Summarize key results by month, product, mode, size, and sparse channel, including groups without improvement. Link to complete tables.
-
-**Suggested table or figure:** Selected subgroup comparisons.
+**Suggested figures/tables:** Validation and holdout error comparison.
 
 [Write here]
 
-### Summary of Predictive Findings
+### Heterogeneity and Interpretation of Predictive Performance
 
-**Writing guidance:** Answer RQ2, qualify the aggregate improvement, and introduce manual review.
+**Writing guidance:** Use the saved month, HS2, mode, size, and sparse-channel error tables to examine where improvement persists or fails, reporting support and substantive counterexamples. Explain within-split FOB size buckets and training-year sparse-channel definitions; tiny groups cannot support stable comparisons. Close with an explicit answer to RQ2, the scope and limits of temporal generalization, and the connection to residual-based review. Do not imply statistical significance or business benefit without corresponding evidence.
+
+**Suggested figures/tables:** Selected subgroup contrasts; link complete evaluation tables.
 
 [Write here]
 
@@ -233,29 +218,17 @@ Cite appropriate foundations for modeling, regularization, temporal evaluation, 
 
 **Owner: Yanmin · Length: 600–800 words**
 
-### Residual Definition and Threshold Calibration
+### Residual Calibration and Comparable-Group Hierarchy
 
-**Writing guidance:** Define residuals, calibration year, quantile thresholds, and listing rules. Cite external method sources in `.bib`; identify project-specific rules as design choices.
-
-[Write here]
-
-### Comparable-Group Hierarchy and Minimum Support
-
-**Writing guidance:** Explain minimum support, the fallback hierarchy, and handling when no supported threshold exists.
+**Writing guidance:** Define the log1p residual, 2023 quantile calibration, minimum support, frozen rule version, fallback hierarchy, and treatment when no threshold is supported. Distinguish training-year sparse channels in prediction evaluation from calibration-year threshold support and the different exploratory EDA grouping. Use `configs/review.yaml`, calibration/scoring code, and `results/review/thresholds.csv`. Cite external methods in `.bib`; identify project-specific rules as design choices.
 
 [Write here]
 
-### Review Outcomes and Traceability
+### Review Outcomes and Interpretation
 
-**Writing guidance:** Report review counts, monthly patterns, selected levels, and provenance fields. Distinguish counts from listing rates.
+**Writing guidance:** Use the 2024 review summaries to quantify total/monthly workload and selected fallback levels. Explain how source fields, residuals, thresholds, calibration support, and rule versions make listings traceable. Identify prospective users, such as trade or logistics analysts, and describe how they could use these fields to prioritize and investigate declarations. Present this as an intended workflow, not a demonstrated labor saving or validated decision improvement. Distinguish counts from rates; rates require the appropriate scoring denominator. Answer RQ3 and explain that a calibration 99th percentile does not guarantee a future 1% rate. Without adjudicated labels, listings do not establish errors/fraud and review precision/recall cannot be estimated.
 
-**Suggested figure:** Review counts and fallback-level distribution.
-
-[Write here]
-
-### Interpretation and Scope of Review Outcomes
-
-**Writing guidance:** Answer RQ3 and explain the absence of adjudicated labels. Listings do not establish errors or fraud.
+**Suggested figures/tables:** Monthly review counts and fallback-level distribution.
 
 [Write here]
 
@@ -267,49 +240,43 @@ Cite appropriate foundations for modeling, regularization, temporal evaluation, 
 **Cite applicable sources for Airflow, registry/publication design, application technology, and comparisons with prior research; add verified entries to `report/references.bib`.** Support execution claims with repository evidence rather than external literature.
 :::
 
-### Monthly Data Update Procedure
+### Monthly Updates and Processing Registry
 
-**Writing guidance:** Use the demonstration month to explain partition replacement, benchmark refresh, frozen-model scoring, registration, and publication. Identify it as a simulated historical arrival.
+**Writing guidance:** Use the historical demonstration month to explain partition replacement, full-history benchmark refresh, frozen-model scoring, registration, and publication. Describe URI/ETag version checks, success registration, repeated-input skips, and retry logic. Distinguish code-level failure handling from observed successful update/repeat execution; do not claim fault-injection recovery, exactly-once processing, or global transactions.
 
-**Suggested figure:** Monthly update workflow.
-
-[Write here]
-
-### Processing Registry and Repeated-Input Handling
-
-**Writing guidance:** Describe source versions, success registration, repeated-input skips, and retry limits. Do not claim unverified global transaction guarantees.
+**Suggested figures/tables:** Monthly workflow diagram.
 
 [Write here]
 
-### Workflow Orchestration and Execution Verification
+### Orchestration and Execution Verification
 
-**Writing guidance:** Describe task dependencies and actual trigger behavior, reporting update and repeat-run evidence. **Cite official Airflow documentation and add its entry to `.bib`.**
+**Writing guidance:** Describe full/monthly DAG dependencies and manual triggers using `dags/` and `results/incremental/full_pipeline_run.json`. Report actual cleaned/listed counts, unchanged other partitions and model/threshold objects, and skipped Spark work on repeated input. Explain release publication and its consistency boundaries. Quantify verified behavior rather than listing tools; benchmark refresh remains a full-history computation. **Cite official Airflow documentation and add its entry to `.bib`.**
 
-**Suggested table:** Workflow validation results.
+**Suggested figures/tables:** Compact workflow validation table.
 
 [Write here]
 
 ### Interactive Query Interface
 
-**Writing guidance:** Use current screenshots to explain user tasks, data access, and deployment limits. Cite official technical documentation where applicable and add entries to `.bib`.
+**Writing guidance:** Explain the five implemented pages, their user tasks, published small-table access, and review-detail queries using current code and `dashboard_ui_checks.json`. Use verified current screenshots; historical/test-fixture images are not current empirical evidence. Explain deployment and access limits. Cite official implementation sources where applicable and add entries to `.bib`.
 
-**Suggested figure:** Application screenshots.
+**Suggested figures/tables:** Current application screenshots, to be captured/verified for the final release.
 
 [Write here]
 
 ## Discussion {#sec-discussion}
 
-**Owner: Tianwei · Length: 350–450 words**
+**Owner: Tianwei · Length: 450–600 words**
 
-### Integrated Interpretation and Implications
+### Integrated Findings and Research Implications
 
-**Writing guidance:** Connect the three research questions and system contribution. **Cite comparisons with prior research and add any new entries to `.bib`.** Avoid repeating every numerical result.
+**Writing guidance:** Explain what RQ1–RQ3 jointly establish and how descriptive heterogeneity, predictive gains, and traceable review differ in evidential strength. Structure the discussion around the finding, its agreement or difference with relevant literature from Section 1.2, the additional information this project provides, and what remains unresolved. Compare definitions and study scope before drawing parallels; similar temporal patterns do not imply a shared causal mechanism. Distinguish empirical insight from verified engineering capability. **Cite research comparisons and add verified entries to `.bib`.** Do not repeat every result or imply that prediction/review establishes causal mechanisms.
 
 [Write here]
 
 ### Limitations and Future Directions
 
-**Writing guidance:** Discuss consequential data, evaluation, and operational limitations and targeted improvements. Do not present future work as completed.
+**Writing guidance:** Prioritize limitations that materially affect interpretation: declaration/reporting conventions, retained placeholder-like values, code/composition issues, broad fixed-basket controls, single training year and viewed holdout, absent uncertainty estimates or review labels, and system consistency/update costs. Propose targeted extensions rather than generic extra models; separate existing evidence from future work.
 
 [Write here]
 
@@ -317,7 +284,7 @@ Cite appropriate foundations for modeling, regularization, temporal evaluation, 
 
 **Owner: Tianwei · Length: 150–200 words**
 
-**Writing guidance:** Answer the three questions briefly and summarize the engineering contribution without adding new analysis or repeating the Discussion.
+**Writing guidance:** Answer RQ1–RQ3 briefly, summarize empirical and engineering contributions within their verified scope, and state the principal qualification. Add no new analysis and do not repeat the Discussion.
 
 [Write here]
 
