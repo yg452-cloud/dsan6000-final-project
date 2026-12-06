@@ -14,11 +14,11 @@ year = year_col.number_input("Source year", min_value=FIRST_YEAR, max_value=LAST
 month = month_col.number_input("Source month", min_value=1, max_value=12, value=11)
 try:
     individual = source == "s3" or (source == "published" and published_manifest()["c_results"]["individual_review_records_available"])
-except OSError:
+except (OSError, ValueError):
     st.info("Dashboard data is not available yet. Check the Airflow run, or select Repository snapshot.")
     st.stop()
 if not individual:
-    st.caption("C's existing 2024 review totals, reused without retraining. These are monthly summaries; individual declarations require the scored review table.")
+    st.caption("Existing 2024 review totals, reused without retraining. These are monthly summaries; individual declarations require the scored review table.")
     summary = load_review_summary(year, month, source)
     if summary.empty:
         st.info("The repository has no published summary for this month.")
