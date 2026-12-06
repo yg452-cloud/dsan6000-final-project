@@ -7,7 +7,7 @@ st.title("Model Evaluation")
 source = data_source()
 try:
     trained = source != "snapshot" and published_manifest()["c_results"]["individual_review_records_available"]
-except OSError:
+except (OSError, ValueError):
     st.info("Dashboard data is not available yet. Check the Airflow run, or select Repository snapshot.")
     st.stop()
 st.caption("Trained on 2022, validated on 2023, evaluated on 2024. " +
