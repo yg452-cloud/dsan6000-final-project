@@ -1,0 +1,40 @@
+{
+  "input_uri": "s3://dsan6000-jt1573/colombia-impo/annual-input-20261205/imports_spark/",
+  "application_id": "app-20261205231537-0001",
+  "eligible_records": 41380303,
+  "result_rows": 4602,
+  "years": [
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024
+  ],
+  "group_levels": [
+    [
+      "hs2"
+    ],
+    [
+      "origin_country"
+    ],
+    [
+      "transport_mode"
+    ],
+    [
+      "entry_code"
+    ]
+  ],
+  "min_annual_records": 30,
+  "top_groups": 5,
+  "selection": "pooled FOB over the eligible study period",
+  "median_method": "percentile_approx(0.5, 10000)",
+  "writes_existing_tables": false
+}

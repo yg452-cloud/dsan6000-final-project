@@ -1,0 +1,42 @@
+{
+  "phase": "completed",
+  "worker_ids": [
+    "i-0718c96154df96c93",
+    "i-0f34a22c40df5d11f"
+  ],
+  "started_utc": "2026-12-05T23:12:41Z",
+  "copied_parquet_files": 156,
+  "copied_parquet_bytes": 485049745,
+  "repair_hs2_month_seconds": 62.604905288000054,
+  "repaired_source_month": "2023-07",
+  "annual_groups_seconds": 206.7049902639999,
+  "eligible_records": 41380303,
+  "annual_group_rows": 4602,
+  "evidence": [
+    {
+      "application_id": "app-20261205231537-0001",
+      "successful_worker_hosts": 2,
+      "successful_tasks": 85,
+      "failed_task_attempts": 1
+    },
+    {
+      "application_id": "app-20261205231436-0000",
+      "successful_worker_hosts": 2,
+      "successful_tasks": 16,
+      "failed_task_attempts": 2
+    }
+  ],
+  "workers_terminated": true,
+  "finished_utc": "2026-12-05T23:19:24Z",
+  "code_commit": "b2f32f40f02a93c3c0d868c51d45921b19ebb2a5",
+  "executor_memory": "3g",
+  "executor_cores": 2,
+  "source_sha256": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "fixed_basket.py": "3d409ee8d78cff086097db82430df0100d34a2934af944c82afe92d41081d8fc",
+    "build_benchmarks.py": "78327f8a6ba2bc06b9876d9e5e84c49a2f9a3c780d9bb5e491e4b0133e4e84c7",
+    "metrics.py": "43c3ab6b937c09c8659da9732bb88a5adcad338cf2404fb8f21092e46dd0a57d",
+    "trends.py": "9923b2b61184d266e37828b55b8878c36ad4a0a0f2f4335debb379db7d750eea",
+    "group_compare.py": "efefad0024e90b89442c21387d766fb98b72f471e2419fbf5bdb3cba2c7dc42c"
+  }
+}

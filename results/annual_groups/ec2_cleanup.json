@@ -1,0 +1,17 @@
+[
+  {
+    "instance_id": "i-071213da24bad7f1d",
+    "state": "running",
+    "role": "original_master"
+  },
+  {
+    "instance_id": "i-0f34a22c40df5d11f",
+    "state": "terminated",
+    "role": "temporary_worker"
+  },
+  {
+    "instance_id": "i-0718c96154df96c93",
+    "state": "terminated",
+    "role": "temporary_worker"
+  }
+]
