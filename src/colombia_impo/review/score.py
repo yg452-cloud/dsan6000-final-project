@@ -12,9 +12,10 @@ from __future__ import annotations
 
 import argparse
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from functools import reduce
 
+import pandas as pd
 from pyspark.ml import PipelineModel
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
@@ -124,8 +125,24 @@ def write_summary(listed: DataFrame, months: Sequence[tuple[int, int]]) -> None:
     summary = listed.groupBy("year", "month", "level").agg(
         F.count(F.lit(1)).alias("listed"), F.sum("freight_usd").alias("freight_usd"),
     ).orderBy("year", "month", "level")
-    summary.toPandas().to_csv(path, index=False)
+    add_unlisted_months(summary.toPandas(), months).to_csv(path, index=False)
     print(f"summary -> {path.relative_to(PROJECT_ROOT)}", flush=True)
+
+
+def add_unlisted_months(summary: pd.DataFrame, months: Iterable[tuple[int, int]]) -> pd.DataFrame:
+    """Add a zero row, with an empty level, for each scored month that listed no declaration.
+
+    A month scored without listings then stays distinct from a month never scored, which has no row.
+    """
+    present = {(int(year), int(month)) for year, month in zip(summary.year, summary.month)}
+    missing = sorted(set(months) - present)
+    if not missing:
+        return summary
+    zeros = pd.DataFrame({"year": [year for year, _ in missing], "month": [month for _, month in missing],
+                          "level": None, "listed": 0, "freight_usd": 0.0})
+    frames = [frame for frame in (summary, zeros) if not frame.empty]
+    return pd.concat(frames, ignore_index=True).sort_values(
+        ["year", "month", "level"], na_position="first", ignore_index=True)
 
 
 def main() -> int:

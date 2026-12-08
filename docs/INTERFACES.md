@@ -87,7 +87,9 @@ declarations in that source partition. `configs/review.yaml` and the published
 thresholds must carry the same rule version.
 
 D calls `review.score.score_months(spark, settings, [(year, month)])` and records its
-returned count. An empty result replaces that month's old review rows. The app
+returned count. An empty result replaces that month's old review rows, and the
+review summary keeps the month as one row with an empty `level` and `listed` 0,
+so it stays distinct from a month that was never scored. The app
 displays group keys and ranks records by residual minus threshold.
 
 Registry files contain one immutable event each. `source_uri`, `etag`, `status`,

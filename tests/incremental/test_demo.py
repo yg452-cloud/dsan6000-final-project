@@ -1,5 +1,7 @@
+from io import BytesIO
 from unittest.mock import Mock
 
+import pandas as pd
 import pytest
 
 from colombia_impo.common.config import Settings
@@ -38,6 +40,36 @@ def test_failed_release_upload_does_not_switch_current_pointer(monkeypatch, tmp_
         demo.publish_results({}, {})
     assert not any(key.endswith("/current.json") for key in writes)
     assert not (tmp_path / "results/incremental/dashboard_release.json").exists()
+
+
+def test_release_check_counts_scored_months_without_listings(monkeypatch, tmp_path):
+    """November scored with no listed declaration passes; a month never scored does not."""
+    from colombia_impo.review.score import add_unlisted_months
+
+    monkeypatch.setattr(demo, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(demo, "load_settings", lambda: Settings("s3://raw/", "s3://own/curated/", "us-east-1"))
+    listed = pd.DataFrame({"year": 2024, "month": [m for m in range(1, 13) if m != 11],
+                           "level": "hs2", "listed": 3, "freight_usd": 9.0})
+    benchmarks = {"benchmark/trend_annual.csv": pd.DataFrame({"records": [12] * 13}),
+                  "benchmark/trend_monthly.csv": pd.DataFrame({"records": [1] * 156}),
+                  "benchmark/group_burden.csv": pd.DataFrame(
+                      {"level": ["hs2", "origin_country", "transport_mode", "entry_code"]})}
+    prefix = "curated/dashboard/releases/r1/"
+    manifest = {"release_id": "r1", "release_uri": "s3://own/" + prefix,
+                "c_results": {"files": {}, "retrained": False}}
+
+    def verify(summary):
+        files = {**benchmarks, "review/review_summary_2024-01_2024-12.csv": summary}
+        client = Mock()
+        client.get_object.side_effect = lambda Bucket, Key: {
+            "Body": BytesIO(files[Key.removeprefix(prefix)].to_csv(index=False).encode())}
+        monkeypatch.setattr(demo.boto3, "client", lambda *a, **k: client)
+        return demo.verify_release(manifest)
+
+    scored = add_unlisted_months(listed, [(2024, month) for month in range(1, 13)])
+    assert verify(scored)["reference_review_rows"] == 33
+    with pytest.raises(ValueError, match=r"months \[11\]"):
+        verify(listed)
 
 
 def test_invalid_c_stage_never_starts_a_process(monkeypatch):

@@ -207,7 +207,8 @@ colombia_impo_monthly_update (6 tasks)
   A month is skipped, with no Spark task, only when its latest attempt succeeded on the same file version;
   `force=true` reprocesses it.
 - **Validated publication:** small result tables are uploaded to a new `dashboard/releases/<id>/` prefix and
-  checked: 13 years, 156 months, four group levels, 12 review months and SHA-256 hashes. Only then does
+  checked: 13 years, 156 months, four group levels, all 12 review months scored (a month that listed nothing keeps
+  a zero row) and SHA-256 hashes. Only then does
   `dashboard/current.json`, the pointer the app reads, switch to the new release.
 
 | Verified run | Result | Duration |

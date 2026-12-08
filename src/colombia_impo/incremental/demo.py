@@ -120,8 +120,12 @@ def verify_release(manifest: dict) -> dict:
     monthly = read("benchmark/trend_monthly.csv")
     groups = read("benchmark/group_burden.csv")
     review = read("review/review_summary_2024-01_2024-12.csv")
-    if len(annual) != 13 or len(monthly) != 156 or review.month.nunique() != 12:
+    if len(annual) != 13 or len(monthly) != 156:
         raise ValueError("Published dashboard coverage is incomplete")
+    # Every 2024 month must have been scored; a month that listed nothing has a zero row.
+    unscored = sorted(set(range(1, 13)) - set(review.month.astype(int)))
+    if unscored:
+        raise ValueError(f"Published review summary is missing 2024 months {unscored}")
     if int(annual.records.sum()) != int(monthly.records.sum()):
         raise ValueError("Monthly and annual eligible record counts disagree")
     if set(groups.level) != {"hs2", "origin_country", "transport_mode", "entry_code"}:
@@ -161,11 +165,25 @@ def publish_monthly_results() -> dict:
             frame = db.execute("SELECT * FROM read_parquet(?, hive_partitioning=true)", [uri]).df()
             frame.to_csv(output / "benchmark" / name, index=False)
             counts[name] = len(frame)
-        review = db.execute("""SELECT year, month, level, count(*) AS listed, sum(freight_usd) AS freight_usd
-            FROM read_parquet(?, hive_partitioning=true) WHERE year = 2024
-            GROUP BY year, month, level ORDER BY year, month, level""",
-            [settings.curated_uri + "review_list/year=*/month=*/*.parquet"]).df()
+        review = summarize_review_list(db, settings, 2024)
         review.to_csv(output / "review/review_summary_2024-01_2024-12.csv", index=False)
     reference = trained_results()
     reference.update(source="frozen_models_monthly_update", retrained=False)
     return verify_release(publish_results(counts, reference))
+
+
+def summarize_review_list(db, settings, year: int) -> pd.DataFrame:
+    """Listed records per month and level, with a zero row for each scored month that listed none.
+
+    Scoring writes a partition file for every scored month, even an empty one, so a month
+    without files was never scored. It stays absent, and verify_release rejects the release.
+    """
+    from colombia_impo.review.score import add_unlisted_months
+
+    files = f"{settings.curated_uri}review_list/year={year}/month=*/*.parquet"
+    listed = db.execute("""SELECT year, month, level, count(*) AS listed, sum(freight_usd) AS freight_usd
+        FROM read_parquet(?, hive_partitioning=true)
+        GROUP BY year, month, level ORDER BY year, month, level""", [files]).df()
+    scored = {int(re.search(r"/month=(\d+)/", path).group(1))
+              for (path,) in db.execute("SELECT file FROM glob(?)", [files]).fetchall()}
+    return add_unlisted_months(listed, [(year, month) for month in scored])
