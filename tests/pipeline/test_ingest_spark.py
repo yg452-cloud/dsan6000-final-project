@@ -125,3 +125,28 @@ def test_write_curated_adds_flags_and_replaces_only_the_selected_month(spark: Sp
     finally:
         spark.conf.unset("spark.sql.sources.partitionOverwriteMode")
     assert [tuple(row) for row in rows] == [(1, True), (2, True)]
+
+
+def test_write_curated_clears_a_month_whose_new_source_is_empty(spark: SparkSession, tmp_path: Path) -> None:
+    """February had one record; its CSV is then reduced to the header and ingested again."""
+    header = "FECH;PAISGEN;PAISPRO;VIATRANS;NABAN;CODLUIN;LUIN;CUIDAEXP;PNK;VAFODO;FLETE"
+    layout = parse_layout(header)
+    sources = []
+    for month in ("01_Enero", "02_Febrero"):
+        folder = tmp_path / "Impo_2024" / month
+        folder.mkdir(parents=True)
+        source = folder / "imports.csv"
+        source.write_text(f"{header}\n240{month[1]};23;249;1;8471300000;03;Cartagena;Shanghai;10;25;2\n", encoding="utf-8")
+        sources.append(source)
+
+    target = str(tmp_path / "curated")
+    spark.conf.set("spark.sql.sources.partitionOverwriteMode", "dynamic")
+    try:
+        write_curated(spark, {layout: [str(s) for s in sources]}, target)
+        sources[1].write_text(f"{header}\n", encoding="utf-8")
+        write_curated(spark, {layout: [str(sources[1])]}, target)
+        counts = spark.read.parquet(target).groupBy("month").count().collect()
+    finally:
+        spark.conf.unset("spark.sql.sources.partitionOverwriteMode")
+    assert {row.month: row["count"] for row in counts} == {1: 1}
+    assert list((tmp_path / "curated/year=2024/month=02").glob("*.parquet"))  # still a scanned month

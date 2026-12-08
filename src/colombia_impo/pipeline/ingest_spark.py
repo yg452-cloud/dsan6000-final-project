@@ -5,7 +5,8 @@
   * every field is read as text, rows with the wrong number of fields are dropped,
     invalid UTF-8 bytes become U+FFFD, and numbers follow the shared parsing rule;
   * parsed records get the three quality flags defined in common.tables;
-  * output is <output>/year=YYYY/month=MM/*.parquet, overwriting only those partitions.
+  * output is <output>/year=YYYY/month=MM/*.parquet, overwriting only those partitions;
+    a month whose new source has no records is emptied rather than left with old rows.
 
 After writing, the job counts rows and FOB per month from the written Parquet and
 saves them to results/pipeline/ingest_spark_log.csv as a quality record.
@@ -206,12 +207,38 @@ def partition_filter(months: list[str]) -> Column:
     return year_month.isin(months)
 
 
+def requested_partitions(groups: dict[SourceLayout, list[str]], output_uri: str) -> list[str]:
+    """Output partitions of the source months being ingested, e.g. <output>/year=2024/month=02."""
+    months = {match.groups() for uris in groups.values() for uri in uris
+              if (match := re.search(PATH_PARTITION_PATTERN, uri))}
+    return [f"{output_uri.rstrip('/')}/year={int(year)}/month={month}" for year, month in sorted(months)]
+
+
+def partition_files(spark: SparkSession, uri: str) -> frozenset[str]:
+    """Names of the files in one partition directory; empty when it does not exist."""
+    path = spark.sparkContext._jvm.org.apache.hadoop.fs.Path(to_s3a(uri))
+    storage = path.getFileSystem(spark.sparkContext._jsc.hadoopConfiguration())
+    if not storage.exists(path):
+        return frozenset()
+    return frozenset(status.getPath().getName() for status in storage.listStatus(path))
+
+
 def write_curated(spark: SparkSession, groups: dict[SourceLayout, list[str]], output_uri: str) -> None:
+    """Replace the partition of every source month in `groups` and keep all other months.
+
+    Dynamic partition overwrite replaces only partitions that receive rows, so a month whose
+    new source has no records would keep its old files. Such a month is emptied after the write.
+    """
     threshold = float(load_params("pipeline")["placeholder_freight_max_usd"])
     combined = add_quality_flags(read_layouts(spark, groups), threshold)
+    before = {uri: partition_files(spark, uri) for uri in requested_partitions(groups, output_uri)}
     (combined.repartition("year", "month")
      .write.mode("overwrite").option("compression", "zstd")
      .partitionBy("year", "month").parquet(to_s3a(output_uri)))
+    empty = spark.createDataFrame([], combined.drop("year", "month").schema)
+    for uri, files in before.items():
+        if files and partition_files(spark, uri) == files:
+            empty.write.mode("overwrite").option("compression", "zstd").parquet(to_s3a(uri))
 
 
 def monthly_summary(spark: SparkSession, output_uri: str, rows: list[dict]) -> pd.DataFrame:
