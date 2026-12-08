@@ -4,6 +4,8 @@ PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if [ -f "$HOME/spark-project-env.sh" ]; then
   source "$HOME/spark-project-env.sh"
 fi
+# The driver must use the PySpark 3.5.7 in .venv; SPARK_HOME may name another Spark version.
+unset SPARK_HOME SPARK_CONF_DIR
 export PROJECT_PYTHON="$PROJECT_ROOT/.venv/bin/python"
 export PATH="$PROJECT_ROOT/.venv-airflow/bin:$PATH"
 export PYSPARK_DRIVER_PYTHON="$PROJECT_PYTHON"

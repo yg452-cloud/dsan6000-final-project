@@ -34,6 +34,11 @@ java -version
 "$SPARK_HOME/bin/spark-submit" --version
 ```
 
+This project's PySpark 3.5.7 driver needs a Spark 3.5.7 master and workers. If
+`spark-submit` reports another version (for example, after `~/spark-project-env.sh`
+was switched for other coursework), change that file's `SPARK_HOME` line back to
+`$HOME/spark-3.5.7-bin-hadoop3` before starting the node.
+
 On the **master**, if its Spark master process is stopped:
 
 ```bash
@@ -78,8 +83,8 @@ use [DEMO.md](DEMO.md#opening-the-pages-and-troubleshooting).
    `s3://dsan6000-ts1553/colombia-impo/curated/`.
 
    ```bash
-   source .venv/bin/activate
    source scripts/demo-env.sh
+   source .venv/bin/activate   # after demo-env.sh, which puts .venv-airflow first on PATH
    ```
 
 2. The driver resolves credentials through the normal AWS chain. Use the Learner Lab instance profile where available, or set the current session credentials in `~/.aws/credentials` on the master.
