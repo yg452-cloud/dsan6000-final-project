@@ -22,7 +22,7 @@ def _find(params, **_):
     year, month = parse_month(params["month"])
     entry = begin_month(load_settings(), year, month, params["force"])
     if entry.status == "success":
-        print(f"{params['month']} already succeeded for this ETag")
+        print(f"{params['month']}: the latest run already succeeded for this source version")
         sys.exit(99)
     return asdict(entry)
 

@@ -20,6 +20,20 @@ def test_find_new_months_skips_processed_files():
     assert update.find_new_months(manifest, registry) == [(2024, 11)]
 
 
+def test_restored_source_version_is_processed_again(monkeypatch, tmp_path):
+    """Version A, then B, then A again: the month's outputs come from B, so A is not skipped."""
+    settings = Settings("s3://raw/", f"{tmp_path}/curated/", "us-east-1")
+    source = ["s3://raw/Impo_2024/11_Noviembre/nov.csv", "version-a"]
+    monkeypatch.setattr(update, "source_version", lambda *_: tuple(source))
+    for etag in ("version-a", "version-b"):
+        source[1] = etag
+        update.finish_month(settings, update.begin_month(settings, 2024, 11))
+    assert update.begin_month(settings, 2024, 11).message == "skipped"
+    source[1] = "version-a"
+    restored = update.begin_month(settings, 2024, 11)
+    assert (restored.status, restored.etag, restored.message) == ("started", "version-a", "")
+
+
 def test_source_version_uses_current_object(monkeypatch):
     seen = []
 

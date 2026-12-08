@@ -94,9 +94,10 @@ Registry files contain one immutable event each. `source_uri`, `etag`, `status`,
 `rule_version` and `message` are strings. `year`, `month`, `input_rows` and
 `output_rows` are integers. The counts measure cleaned declarations and published
 review rows respectively. `started_at` identifies the attempt in UTC ISO 8601.
-`finished_at` is empty for a start and populated for success or failure. Only
-the latest successful attempt for the same URI and ETag permits a skip. Use
-`--force` to rescore the same source under new rules.
+`finished_at` is empty for a start and populated for success or failure. A skip
+requires the month's latest attempt to have succeeded on the same URI and ETag;
+once another version of the month has been processed, an older success no longer
+counts. Use `--force` to rescore the same source under new rules.
 
 ### Airflow task contracts
 

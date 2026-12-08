@@ -203,8 +203,9 @@ colombia_impo_monthly_update (6 tasks)
 
 - **Monthly update:** replaces one source month's partition, refreshes the benchmarks and scores that month with
   the frozen model. It does not retrain.
-- **Processing registry:** append-only Parquet events keyed by the source file's S3 URI and ETag. Re-running a
-  month that already succeeded skips every Spark task, and `force=true` reprocesses it.
+- **Processing registry:** append-only Parquet events that record each attempt's source file (S3 URI and ETag).
+  A month is skipped, with no Spark task, only when its latest attempt succeeded on the same file version;
+  `force=true` reprocesses it.
 - **Validated publication:** small result tables are uploaded to a new `dashboard/releases/<id>/` prefix and
   checked: 13 years, 156 months, four group levels, 12 review months and SHA-256 hashes. Only then does
   `dashboard/current.json`, the pointer the app reads, switch to the new release.
