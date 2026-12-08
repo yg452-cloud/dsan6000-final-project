@@ -360,51 +360,308 @@ Cite external explanations and methodological sources for measures or fixed-bask
 
 **Owner: Yanmin · Length: 900–1,200 words**
 
-::: {.callout-important title="Yanmin — Required References"}
-Cite appropriate foundations for modeling, regularization, temporal evaluation, preprocessing, and quantile thresholds. **Use `@citation_key` in the text and add verified entries to `report/references.bib`.** Use Spark MLlib documentation for implementation details; external documentation does not establish execution or empirical results.
-:::
+```{python}
+#| include: false
+
+import pandas as pd
+
+model_dir = results_dir / "modeling"
+review_dir = results_dir / "review"
+
+
+def model_errors(split, table="overall", key=None):
+    """Error table for one split, one row per group, with baseline and logistics side by side."""
+    frame = pd.read_csv(model_dir / f"errors_{split}_{table}.csv", dtype={"hs2": str})
+    if key is None:
+        return frame.set_index("model")
+    wide = frame.pivot(index=key, columns="model", values=["records", "log_mae", "log_rmse"])
+    wide.columns = [f"{metric}_{model}" for metric, model in wide.columns]
+    wide["records"] = wide.pop("records_baseline").astype(int)
+    wide = wide.drop(columns="records_logistics")
+    wide["mae_gain"] = wide.log_mae_baseline - wide.log_mae_logistics
+    return wide
+
+
+def relative_gain(frame, metric):
+    return 100 * (1 - frame.loc["logistics", metric] / frame.loc["baseline", metric])
+
+
+splits = pd.read_csv(model_dir / "split_records.csv").set_index("split")
+overall = {split: model_errors(split) for split in ("validation", "holdout")}
+by_month = {split: model_errors(split, "month", "fech_month") for split in overall}
+by_size = {split: model_errors(split, "size", "size_bucket") for split in overall}
+by_mode = {split: model_errors(split, "transport_mode", "transport_mode") for split in overall}
+by_sparse = {split: model_errors(split, "sparse_channel", "sparse_channel") for split in overall}
+by_hs2 = {split: model_errors(split, "hs2", "hs2") for split in overall}
+hs2_worse = {split: frame[frame.mae_gain <= 0] for split, frame in by_hs2.items()}
+holdout_records = int(overall["holdout"].loc["baseline", "records"])
+```
+
+The prediction models estimate declared freight for the eligible records
+defined in @sec-data. Both use the target `log1p(freight_usd)`. The
+**baseline** model uses only the size of the cargo: `log1p` of FOB value and
+of net weight. The **logistics** model adds six categorical descriptors of
+the trade channel: HS2 chapter, country of origin, country of dispatch,
+transport mode, entry point and processing month. The comparison asks how much
+the channel adds once value and weight are known (RQ2).
 
 ### Model Specification and Temporal Evaluation
 
-**Writing guidance:** Describe the scale baseline and logistics feature sets, `log1p` target/features, Spark MLlib preprocessing, regularized linear regression, and parameters using `configs/modeling.yaml` and `src/colombia_impo/modeling/`. Explain 2022 training, 2023 validation, and 2024 evaluation; training-only fitting, excluded target-derived fields, and unseen-category handling. State that 2024 has already been viewed and is not available for further tuning as an untouched holdout. **Cite relevant methodological and official implementation sources and add verified `.bib` entries.**
+Both models are Spark MLlib pipelines. Each categorical column passes through
+`StringIndexer` and `OneHotEncoder`, and `VectorAssembler` joins the encoded
+columns with the numeric features [@spark2025features]. A `LinearRegression`
+stage then fits the coefficients [@spark2025regression]. Spark parameterizes the
+penalty as an elastic net [@zou2005elastic]. We set the mixing parameter to
+zero, which gives a pure L2 (ridge) penalty [@hoerl1970ridge], with a small
+strength of 10^-4^ and at most 100 iterations. The penalty serves a numerical
+purpose rather than feature selection. Each encoder reserves its dropped
+column for unseen categories, so the columns of every categorical variable sum
+to one and are collinear with the intercept. The settings are in
+[`configs/modeling.yaml`](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/configs/modeling.yaml) and the
+pipeline is in
+[`src/colombia_impo/modeling/`](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/modeling/features.py).
 
-**Suggested figures/tables:** Model/feature comparison and temporal split.
+The split follows the processing year derived from `FECH`
+(@tbl-model-splits). Indexers, encoders and coefficients are fitted on 2022
+records only. A category that first appears in 2023 or 2024 maps to the
+reserved unknown index, whose encoded vector is all zeros, so its prediction
+relies on the remaining features. The inputs exclude freight and every field
+derived from it, such as CIF value. We compared the two feature sets on 2023
+and report 2024 as a later evaluation year. A forward-in-time split of this
+kind mimics how a model trained on past declarations would be used on new
+ones [@tashman2000outofsample]. The 2024 results have already been viewed
+during the project, so 2024 is not an untouched holdout and cannot be used for
+further tuning.
 
-[Write here]
+| Split | Processing year | Eligible records |
+| --- | --- | ---: |
+| Training | 2022 | `{python} f"{splits.loc['train', 'records']:,}"` |
+| Validation | 2023 | `{python} f"{splits.loc['validation', 'records']:,}"` |
+| Evaluation | 2024 | `{python} f"{splits.loc['holdout', 'records']:,}"` |
+
+: Temporal split of the eligible records used by both models. {#tbl-model-splits}
+
+We report the mean absolute error (log MAE) and root mean squared error
+(log RMSE) of the residual `log1p(freight) − prediction`
+[@hyndman2006accuracy]. Both are measured on the `log1p` scale. They are not
+accuracy rates, dollar errors or percentage errors, and the dollar gap behind a
+given log error depends on the freight level. RMSE weights large residuals more
+heavily than MAE.
 
 ### Aggregate Predictive Performance
 
-**Writing guidance:** Use `errors_validation_overall.csv` and `errors_holdout_overall.csv` to compare log MAE and log RMSE on the same samples and quantify relative gains. Interpret what the metrics establish on the log1p scale; do not call them accuracy, dollar errors, or direct percentage errors. Discuss differences across evaluation years rather than reporting a single favorable number.
+@tbl-model-overall compares the two models on identical records in each year.
+In 2023 the logistics features reduced log MAE by
+`{python} f"{relative_gain(overall['validation'], 'log_mae'):.1f}"`% and log
+RMSE by `{python} f"{relative_gain(overall['validation'], 'log_rmse'):.1f}"`%.
+In 2024 the reductions were
+`{python} f"{relative_gain(overall['holdout'], 'log_mae'):.1f}"`% and
+`{python} f"{relative_gain(overall['holdout'], 'log_rmse'):.1f}"`%.
+Both models had slightly larger errors in 2024 than in 2023, which is
+consistent with a second year between training and evaluation, but the gap
+between them did not shrink.
 
-**Suggested figures/tables:** Validation and holdout error comparison.
+| Year | Model | Log MAE | Log RMSE |
+| --- | --- | ---: | ---: |
+| 2023 | Baseline | `{python} f"{overall['validation'].loc['baseline', 'log_mae']:.3f}"` | `{python} f"{overall['validation'].loc['baseline', 'log_rmse']:.3f}"` |
+| 2023 | Logistics | `{python} f"{overall['validation'].loc['logistics', 'log_mae']:.3f}"` | `{python} f"{overall['validation'].loc['logistics', 'log_rmse']:.3f}"` |
+| 2024 | Baseline | `{python} f"{overall['holdout'].loc['baseline', 'log_mae']:.3f}"` | `{python} f"{overall['holdout'].loc['baseline', 'log_rmse']:.3f}"` |
+| 2024 | Logistics | `{python} f"{overall['holdout'].loc['logistics', 'log_mae']:.3f}"` | `{python} f"{overall['holdout'].loc['logistics', 'log_rmse']:.3f}"` |
 
-[Write here]
+: Prediction errors on the `log1p` scale for the 2023 validation and 2024 evaluation years. {#tbl-model-overall}
+
+![Log MAE and log RMSE of the two models in 2023 (validation) and 2024 (holdout).](figures/current_model_errors.png){#fig-model-errors fig-alt="Grouped bars show lower log MAE and log RMSE for the logistics model than for the baseline in both 2023 and 2024."}
+
+The gain is consistent but modest. Cargo value and weight leave most of the
+variation in freight unexplained, and the channel descriptors remove about a
+tenth of the remaining absolute error. A log RMSE above one in both years means
+that large individual residuals remain common, which matters for the review
+rule in @sec-review.
+[Validation errors](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/modeling/errors_validation_overall.csv)
+and [2024 errors](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/modeling/errors_holdout_overall.csv).
 
 ### Heterogeneity and Interpretation of Predictive Performance
 
-**Writing guidance:** Use the saved month, HS2, mode, size, and sparse-channel error tables to examine where improvement persists or fails, reporting support and substantive counterexamples. Explain within-split FOB size buckets and training-year sparse-channel definitions; tiny groups cannot support stable comparisons. Close with an explicit answer to RQ2, the scope and limits of temporal generalization, and the connection to residual-based review. Do not imply statistical significance or business benefit without corresponding evidence.
+The saved subgroup tables show where the gain holds and where it fails. The
+figures below are log MAE differences, baseline minus logistics, so a positive
+value favors the logistics model.
 
-**Suggested figures/tables:** Selected subgroup contrasts; link complete evaluation tables.
+- **Month.** The gain was positive in every month of both years. In 2024 it
+  rose from `{python} f"{by_month['holdout'].mae_gain.iloc[0]:.3f}"` in January
+  to `{python} f"{by_month['holdout'].mae_gain.max():.3f}"` in November. In 2023
+  it was smallest from July to October. The errors did not grow steadily with
+  distance from the training year, and the tables cannot separate seasonal
+  composition from changes in freight conditions.
+- **Shipment size.** Size buckets are FOB deciles computed within each
+  evaluation year. The largest gains were in the middle deciles. The logistics
+  model was slightly worse in the smallest 2024 decile
+  (`{python} f"{by_size['holdout'].loc[1, 'log_mae_logistics']:.3f}"` against
+  `{python} f"{by_size['holdout'].loc[1, 'log_mae_baseline']:.3f}"`) and in the
+  largest 2023 decile.
+- **Transport mode.** Maritime and air shipments gained
+  `{python} f"{by_mode['holdout'].loc[1, 'mae_gain']:.3f}"` and
+  `{python} f"{by_mode['holdout'].loc[4, 'mae_gain']:.3f}"` in 2024. Land
+  transport is a substantive counterexample: with
+  `{python} f"{by_mode['holdout'].loc[3, 'records']:,}"` records in 2024, the
+  logistics model was worse in both years. Modes 7, 8 and 9 have at most ten
+  records per year and support no comparison.
+- **Product.** The logistics model improved log MAE in
+  `{python} f"{(by_hs2['holdout'].mae_gain > 0).sum()}"` of
+  `{python} f"{len(by_hs2['holdout'])}"` HS2 chapters in 2024 and
+  `{python} f"{(by_hs2['validation'].mae_gain > 0).sum()}"` in 2023. The
+  chapters where it did not improve hold
+  `{python} f"{100 * hs2_worse['holdout'].records.sum() / holdout_records:.1f}"`%
+  of 2024 records.
+- **Sparse channels.** A channel is an HS2, origin and transport-mode
+  combination, and it is sparse when it had fewer than 30 training records in
+  2022. Sparse channels contain
+  `{python} f"{100 * by_sparse['holdout'].loc[True, 'records'] / holdout_records:.1f}"`%
+  of 2024 records. Both models had higher errors there, yet the gain persisted
+  (`{python} f"{by_sparse['holdout'].loc[True, 'mae_gain']:.3f}"` against
+  `{python} f"{by_sparse['holdout'].loc[False, 'mae_gain']:.3f}"` for other
+  channels). The unknown-category encoding therefore did not erase the benefit
+  for thinly supported channels.
 
-[Write here]
+These contrasts describe point estimates from a single training year and one
+model family. We did not compute confidence intervals or significance tests,
+so small differences between subgroups should not be read as established. In
+answer to RQ2, adding logistics features reduced out-of-time log error by
+roughly a tenth in both later years, and the gain held for most months,
+products and modes. It was not universal: land transport and the smallest
+shipments are clear exceptions. The residuals also remain large and differ by
+group, which is why the review rule in @sec-review sets thresholds within
+comparable groups instead of applying one cutoff to every record.
+[Complete subgroup tables](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/modeling/).
 
 ## Residual-Based Prioritization for Manual Review {#sec-review}
 
 **Owner: Yanmin · Length: 600–800 words**
 
+```{python}
+#| include: false
+
+review_params = {"quantile": 0.99, "min_records": 30, "rule_version": "v1"}
+thresholds = pd.read_csv(review_dir / "thresholds.csv", dtype=str)
+thresholds["threshold"] = thresholds.threshold.astype(float)
+thresholds["records"] = thresholds.records.astype(int)
+level_order = ["hs2+origin_country+transport_mode", "hs2+transport_mode", "hs2", "transport_mode"]
+level_labels = dict(zip(level_order, ["HS2 × origin × mode", "HS2 × mode", "HS2", "Mode"]))
+threshold_levels = (thresholds.groupby("level")
+                    .agg(groups=("threshold", "size"), median=("threshold", "median"),
+                         min_records=("records", "min"), negative=("threshold", lambda x: int((x < 0).sum())))
+                    .reindex(level_order))
+
+summary = pd.read_csv(review_dir / "review_summary_2024-01_2024-12.csv")
+listed_total = int(summary.listed.sum())
+listed_by_level = summary.groupby("level").listed.sum().reindex(level_order, fill_value=0)
+listed_by_month = summary.groupby("month").listed.sum()
+
+rates = pd.read_csv(review_dir / "review_rate_2024.csv").set_index("month")
+overall_share = 100 * rates.listed.sum() / rates.scored.sum()
+near_zero_share = 100 * rates.listed_near_zero.sum() / rates.listed.sum()
+```
+
+The review rule turns the logistics model's residuals into a list of 2024
+declarations whose declared freight is unusually high for comparable
+records. It addresses RQ3: whether such a rule can prioritize cases for manual
+review while recording why each case was listed.
+
 ### Residual Calibration and Comparable-Group Hierarchy
 
-**Writing guidance:** Define the log1p residual, 2023 quantile calibration, minimum support, frozen rule version, fallback hierarchy, and treatment when no threshold is supported. Distinguish training-year sparse channels in prediction evaluation from calibration-year threshold support and the different exploratory EDA grouping. Use `configs/review.yaml`, calibration/scoring code, and `results/review/thresholds.csv`. Cite external methods in `.bib`; identify project-specific rules as design choices.
+The residual is `log1p(freight) − prediction` from the frozen logistics model,
+so a positive value means declared freight exceeds the model's expectation.
+A high residual is judged against comparable records rather than against a
+single global cutoff, following the idea of scoring a case by its deviation
+from the expected behavior of its context [@chandola2009anomaly]. The
+calibration year is 2023. For each comparable group, the threshold is the
+`{python} f"{100 * review_params['quantile']:.0f}"`th percentile of the
+group's 2023 residuals, computed with Spark's `percentile_approx`
+[@spark2025percentile]. Sample quantiles can be defined in several ways
+[@hyndman1996quantiles], and the approximate estimator is adequate for a
+screening threshold. A group receives a threshold only when it has at least
+`{python} review_params['min_records']` calibration records.
 
-[Write here]
+The groups form a fallback hierarchy from finest to coarsest
+(@tbl-review-levels). Each 2024 record takes the threshold of the first level
+where its group is supported, and it is listed when its residual exceeds that
+threshold. A record whose group is unsupported at every level is not listed.
+All thresholds and listings carry the rule version
+`{python} review_params['rule_version']`, which must change whenever a setting
+changes. The 99th percentile, the 30-record minimum and the order of the
+levels are project design choices, not values derived from the literature.
+[Review settings](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/configs/review.yaml),
+[calibration code](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/review/calibrate.py)
+and [thresholds](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/review/thresholds.csv).
+
+| Level | Supported groups | Median threshold | Smallest group |
+| --- | ---: | ---: | ---: |
+| `{python} level_labels[level_order[0]]` | `{python} f"{threshold_levels.groups.iloc[0]:,}"` | `{python} f"{threshold_levels['median'].iloc[0]:.2f}"` | `{python} f"{threshold_levels.min_records.iloc[0]:,}"` |
+| `{python} level_labels[level_order[1]]` | `{python} f"{threshold_levels.groups.iloc[1]:,}"` | `{python} f"{threshold_levels['median'].iloc[1]:.2f}"` | `{python} f"{threshold_levels.min_records.iloc[1]:,}"` |
+| `{python} level_labels[level_order[2]]` | `{python} f"{threshold_levels.groups.iloc[2]:,}"` | `{python} f"{threshold_levels['median'].iloc[2]:.2f}"` | `{python} f"{threshold_levels.min_records.iloc[2]:,}"` |
+| `{python} level_labels[level_order[3]]` | `{python} f"{threshold_levels.groups.iloc[3]:,}"` | `{python} f"{threshold_levels['median'].iloc[3]:.2f}"` | `{python} f"{threshold_levels.min_records.iloc[3]:,}"` |
+
+: Residual thresholds by fallback level, calibrated on 2023. Thresholds are on the `log1p` residual scale. {#tbl-review-levels}
+
+The thresholds are on the same scale as the residuals. A median of about two
+at the finest level means that a record must exceed its prediction by roughly
+two `log1p` units to be listed. In
+`{python} threshold_levels.negative.iloc[0]` fine groups the threshold is
+negative, because the model overpredicts freight for almost all of their 2023
+records. Their listings can include declarations below the prediction but far
+above what is usual for the group.
+
+Three groupings in the report should be kept apart. The sparse channels of
+@sec-model are defined by 2022 training counts. Threshold support here is
+defined by 2023 calibration counts. The exploratory groups in @sec-eda follow
+their own definitions. A channel can therefore be sparse in the model
+evaluation and still have a supported threshold.
 
 ### Review Outcomes and Interpretation
 
-**Writing guidance:** Use the 2024 review summaries to quantify total/monthly workload and selected fallback levels. Explain how source fields, residuals, thresholds, calibration support, and rule versions make listings traceable. Identify prospective users, such as trade or logistics analysts, and describe how they could use these fields to prioritize and investigate declarations. Present this as an intended workflow, not a demonstrated labor saving or validated decision improvement. Distinguish counts from rates; rates require the appropriate scoring denominator. Answer RQ3 and explain that a calibration 99th percentile does not guarantee a future 1% rate. Without adjudicated labels, listings do not establish errors/fraud and review precision/recall cannot be estimated.
+Scoring the 2024 source months listed
+`{python} f"{listed_total:,}"` declarations with total declared freight of
+USD `{python} f"{summary.freight_usd.sum() / 1e6:.1f}"` million.
+The finest level supplied
+`{python} f"{100 * listed_by_level.iloc[0] / listed_total:.1f}"`% of
+listings, HS2 × mode `{python} f"{listed_by_level.iloc[1]:,}"`, HS2 alone
+`{python} f"{listed_by_level.iloc[2]:,}"` and the transport-mode level
+`{python} f"{listed_by_level.iloc[3]:,}"`. Almost every listing is therefore
+compared with records from the same product, origin and mode.
 
-**Suggested figures/tables:** Monthly review counts and fallback-level distribution.
+Monthly listings rose from
+`{python} f"{listed_by_month.loc[1]:,}"` in January to
+`{python} f"{listed_by_month.loc[12]:,}"` in December (@fig-review-months).
+Counts alone can mislead, because the number of scored records also varies
+by month. As a share of eligible scored records, listings rose from
+`{python} f"{100 * rates.loc[1, 'listed_share']:.2f}"`% in January to
+`{python} f"{100 * rates.loc[12, 'listed_share']:.2f}"`% in December, with
+`{python} f"{overall_share:.2f}"`% for the year. A threshold at the 2023
+99th percentile does not guarantee a 1% listing rate in a later year. The
+upward drift shows that 2024 residuals moved relative to their calibration
+groups.
 
-[Write here]
+![Review listings by 2024 source month.](figures/current_review_months.png){#fig-review-months fig-alt="Monthly bars of 2024 review listings rise from about 2,400 to 2,600 in the first quarter to about 4,000 from September onward."}
+
+Each listing keeps its source file, source month, declared and predicted
+freight, residual, threshold, fallback level, group support, quality flags and
+rule version. An analyst can therefore see which comparison produced a listing
+and trace it back to the original declaration. We expect trade or logistics
+analysts to sort listings by the excess of the residual over the threshold,
+check the comparable group and then inspect the source record. This is an
+intended workflow; we have not measured time saved or decisions improved. The
+fields also expose cases that need care:
+`{python} f"{near_zero_share:.1f}"`% of listings have a predicted freight below
+one dollar, where a modest charge produces a large log residual.
+
+In answer to RQ3, group-specific residual thresholds produce a review list of
+about one percent of 2024 declarations in which each listing records its basis
+and comparison group. The list ranks declarations for attention; it does not
+establish that a declaration is erroneous or fraudulent. Without adjudicated
+labels, the precision and recall of the list cannot be estimated, and the
+listing rate depends on how far the scored year has moved from the
+calibration year.
+[2024 review summary](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/review/review_summary_2024-01_2024-12.csv)
+and [scoring code](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/review/score.py).
 
 ## Workflow Orchestration and Query Application {#sec-system}
 
