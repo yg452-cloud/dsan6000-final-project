@@ -27,7 +27,9 @@ flowchart LR
 [3. Data](#3-data-source) · [4. PySpark processing and training](#4-data-processing-and-model-training-with-pyspark) ·
 [5. Results](#5-results-eda-and-review-list) · [6. Streamlit demo](#6-streamlit-demo) ·
 [7. Milestone reports](#7-milestone-reports) · [8. Reproduce](#8-how-to-reproduce) ·
-[9. Repository layout](#9-repository-layout)
+[9. Repository layout](#9-repository-layout) · [10. Limitations](#10-limitations)
+
+---
 
 ## 1. Team members
 
@@ -37,6 +39,8 @@ flowchart LR
 | Jing Tan | jt1573@georgetown.edu | B | RQ1 freight-burden benchmarks: burden metrics, monthly and annual trends, group comparisons, 2019 fixed-basket index (`benchmark/`) |
 | Yanmin Gui | yg452@georgetown.edu | C | RQ2 prediction and RQ3 review: features, baseline and logistics models, out-of-time evaluation, review thresholds and scoring (`modeling/`, `review/`) |
 | Tianwei Shi | ts1553@georgetown.edu | D | Monthly updates and app: processing registry, one-month update, Airflow DAGs, dashboard publication, Streamlit app (`incremental/`, `dags/`, `app/`) |
+
+---
 
 ## 2. Background and research questions
 
@@ -54,6 +58,8 @@ point. That lets us compare freight with the value, weight and logistics context
 | **RQ3** | Can comparable-group benchmarks flag declarations whose freight deviates clearly from comparable history, for manual review? | Residual thresholds per comparable group with fallback levels, applied month by month |
 
 A listed declaration is a lead for manual review, not a finding of fraud.
+
+---
 
 ## 3. Data source
 
@@ -86,6 +92,8 @@ missing-value sentinel, and one month (2023-07) stores tariff codes as formatted
 The parser handles all of these. Instead of silently dropping suspicious records, it adds three quality
 flags: nonpositive value (139,899 rows), invalid month (5) and placeholder freight of USD 0.04 or less
 (451,931). Every column is defined in [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md).
+
+---
 
 ## 4. Data processing and model training with PySpark
 
@@ -211,6 +219,8 @@ colombia_impo_monthly_update (6 tasks)
 
 ![Airflow: monthly update and repeat skip](docs/screenshots/airflow_monthly_update.png)
 
+---
+
 ## 5. Results: EDA and review list
 
 ### 5.1 Exploratory analysis and benchmarks (RQ1)
@@ -272,6 +282,8 @@ individual records are in S3 under `review_list/year=/month=/`.
 
 ![Streamlit Review List: November 2024](docs/screenshots/app_review_list.png)
 
+---
+
 ## 6. Streamlit demo
 
 | Page | What it shows |
@@ -316,6 +328,8 @@ DASHBOARD_SOURCE=snapshot streamlit run app/Home.py
 
 The Review List page is shown in [section 5.3](#53-review-list-rq3).
 
+---
+
 ## 7. Milestone reports
 
 The two mid-project checkpoint reports are kept as self-contained HTML pages:
@@ -332,57 +346,166 @@ Both reports are snapshots from their checkpoints. The Spark usage report covers
 The results in this README come from the November 29–30 reruns, so a few figures differ slightly (for example,
 39,995 listed 2024 review records in the report against 40,019 here).
 
+---
+
 ## 8. How to reproduce
 
-Requirements: Python 3.10+ (verified with 3.12), Java 17 and AWS credentials (EC2 instance role or
-`~/.aws/credentials`). The first Spark run downloads `hadoop-aws` from Maven.
+There are two levels. The quick check needs no AWS account. The full reproduction reruns the whole pipeline
+from the raw course data into **your own** S3 bucket.
+
+| Level | You need | You get |
+|---|---|---|
+| [8.1 Quick check](#81-quick-check-without-aws) | [uv](https://docs.astral.sh/uv/) and Java 17 | The test suite, and the dashboard on the repository snapshot |
+| [8.3 Full reproduction](#83-full-reproduction-into-your-own-bucket) | The same, plus the AWS setup in [8.2](#82-aws-preparation); a Spark cluster is optional | Cleaned data, benchmarks, trained models, the review list and a dashboard release in your bucket, with the dashboard reading them |
+
+**Versions.** Python 3.12, PySpark and Spark 3.5.7, Java 17 (on Ubuntu: `sudo apt install openjdk-17-jre-headless`).
+The commands below install Python 3.12 and PySpark 3.5.7 with uv. If `SPARK_HOME` is set, PySpark uses that Spark
+installation instead, so point it to Spark 3.5.7 or unset it: another version, such as 4.x, fails when the Spark
+session starts.
+
+### 8.1 Quick check without AWS
 
 ```bash
 git clone https://github.com/yg452-cloud/dsan6000-final-project.git
 cd dsan6000-final-project
-uv venv .venv
+uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 uv pip install --python .venv/bin/python -e .
-cp .env.example .env          # set CURATED_URI to an S3 prefix you can write to
 source .venv/bin/activate
+
+python -m pytest                                        # runs on a local Spark session, no AWS needed
+DASHBOARD_SOURCE=snapshot streamlit run app/Home.py     # dashboard on the CSVs in results/
 ```
 
-Run the stages in order. They default to `local[*]`. On the cluster, run `source scripts/demo-env.sh` first and
-add `--master spark://<master-private-ip>:7077`. Per-stage options, including driver memory, are in
-[docs/SPARK_PIPELINE.md](docs/SPARK_PIPELINE.md).
+### 8.2 AWS preparation
+
+We ran the pipeline on EC2 in an AWS Academy Learner Lab account.
+
+1. **EC2 (only for a cluster).** We used three t3.large instances: one master and two workers. Put them in one
+   security group that allows all traffic between its members (Spark uses random ports), plus SSH (port 22) from
+   your IP. The web pages are opened through SSH port forwarding ([section 6](#6-streamlit-demo)).
+2. **Credentials.** On the machine that runs the commands (the master), paste the Learner Lab credentials
+   (**AWS Details → AWS CLI**) into `~/.aws/credentials`. They expire when the lab session ends, so **update them
+   before each run**. Commands and Airflow tasks read the file when they start, but a running Streamlit keeps the
+   credentials it first loaded: restart it after an update (`kill "$(cat data/airflow/streamlit.pid)"`, then
+   `bash scripts/start-demo.sh`). Alternatively, attach the `LabInstanceProfile` instance profile to that EC2
+   instance (**Advanced details → IAM instance profile**), which needs no keys. It is used only when
+   `~/.aws/credentials` does not exist, because that file takes priority.
+3. **Bucket.** Create an S3 bucket for the outputs in `us-east-1`, then check that the course data is readable
+   (AWS CLI, or use the S3 console):
+
+   ```bash
+   aws s3 mb s3://<your-bucket> --region us-east-1
+   aws s3 ls s3://dsan6000-final/colombia-customs/    # lists the Expo_<year>/ and Impo_<year>/ folders
+   ```
+
+### 8.3 Full reproduction into your own bucket
+
+**Step 1. Install** as in 8.1. The first Spark run downloads `hadoop-aws` from Maven. Option A of step 5 also
+needs Airflow, in its own environment so that its pinned dependencies do not change the project's:
 
 ```bash
-python -m colombia_impo.pipeline.build_manifest                 # one CSV per month (writes results/pipeline/impo_manifest.csv)
-python -m colombia_impo.pipeline.ingest_spark                   # CSV -> partitioned Parquet with quality flags
+uv venv --python 3.12 .venv-airflow
+uv pip install --python .venv-airflow/bin/python 'apache-airflow==2.11.0' \
+  --constraint https://raw.githubusercontent.com/apache/airflow/constraints-2.11.0/constraints-3.12.txt
+```
+
+**Step 2. Point the project at your bucket.** Run `cp .env.example .env` and edit `.env`. Keep comments on
+their own lines; a comment after a value becomes part of it.
+
+```bash
+# Course data, read-only: keep as is
+RAW_URI=s3://dsan6000-final/colombia-customs/
+# Every output is written here
+CURATED_URI=s3://<your-bucket>/colombia-impo/curated/
+AWS_REGION=us-east-1
+```
+
+Credentials come from [8.2](#82-aws-preparation); never put them in `.env`. Every stage
+writes under `CURATED_URI`: `imports_spark/`, `quality/`, `benchmark/`, `models/`, `predictions/`,
+`review/thresholds/`, `review_list/`, `registry/` and `dashboard/` (columns in
+[docs/INTERFACES.md](docs/INTERFACES.md)). Small summaries are also rewritten in `results/`, so `git diff results/`
+compares your run with ours.
+
+**Step 3. Choose where Spark runs.** Every command defaults to `local[*]`, one machine, where the driver runs all
+tasks in a 6 GiB heap (change it with `--driver-memory`). For a standalone cluster, install Java 17 and Spark 3.5.7
+(`spark-3.5.7-bin-hadoop3`) on every node, set `SPARK_HOME` and `SPARK_LOCAL_IP` (the node's private IP), and start
+the master and workers with the commands in
+[docs/SPARK_PIPELINE.md](docs/SPARK_PIPELINE.md#start-the-existing-cluster-after-a-reboot). Then add
+`--master spark://<master-private-ip>:7077` to each Spark command below (every `python -m` command except
+`build_manifest`).
+
+`scripts/demo-env.sh` sets the executor size (3 GiB, 2 cores) and the driver address, our master's private IP
+`172.31.35.102`. On a cluster, replace that IP with yours and start each shell on the master with the line below; on
+a single machine, delete the `--conf spark.driver.host=...` part instead, because Airflow (option A) always reads
+this file.
+
+```bash
+source scripts/demo-env.sh && source .venv/bin/activate   # in this order, so python is the project's
+```
+
+**Step 4. Clean the raw data.** The ingest took 10.5 minutes on our two-worker cluster.
+
+```bash
+python -m colombia_impo.pipeline.build_manifest     # fix one CSV per month
+python -m colombia_impo.pipeline.ingest_spark       # 156 CSVs -> partitioned Parquet with quality flags
 python -m colombia_impo.pipeline.quality_report
 python -m colombia_impo.pipeline.reconcile
 python -m colombia_impo.pipeline.storage_benchmark --months 2024-01 2024-02 2024-03
-python -m colombia_impo.benchmark.build_benchmarks              # RQ1
-python -m colombia_impo.modeling.train                          # RQ2
+```
+
+**Step 5. Build the benchmarks, train the models and score the review list.** Choose one option. Only
+option A publishes the dashboard release that the default dashboard source reads.
+
+*Option A, Airflow (recommended, 21 minutes on our cluster).* Uses `.venv-airflow` from step 1:
+
+```bash
+source scripts/demo-env.sh && source .venv/bin/activate
+bash scripts/start-demo.sh        # Airflow scheduler and UI (port 8082), Streamlit (port 8501)
+airflow dags unpause colombia_impo_dashboard_pipeline
+airflow dags trigger colombia_impo_dashboard_pipeline --conf '{"master": "spark://<master-private-ip>:7077"}'
+```
+
+On a single machine, use `--conf '{"master": "local[*]", "driver_memory": "6g"}'`. If `unpause` prints
+*No paused DAGs were found* right after the first start, the scheduler has not loaded the DAGs yet: wait a minute
+and run it again. Follow the run in the Airflow UI (port 8082, opened as in [section 6](#6-streamlit-demo)). Log in
+as `admin` with the password that the first start wrote to `data/airflow/ui-credentials.json`.
+
+*Option B, one module at a time (no dashboard release):*
+
+```bash
+python -m colombia_impo.benchmark.build_benchmarks          # RQ1
+python -m colombia_impo.modeling.train                      # RQ2: fit both models on 2022
 python -m colombia_impo.modeling.evaluate --split validation
 python -m colombia_impo.modeling.evaluate --split holdout
-python -m colombia_impo.review.calibrate                        # RQ3
+python -m colombia_impo.review.calibrate                    # RQ3: thresholds from 2023 residuals
 python -m colombia_impo.review.score --year 2024
-python -m colombia_impo.incremental.update_month --month 2024-11 # one-month update; a repeat prints "skipped"
 ```
 
-Or run the stages after ingest through Airflow on the master. Airflow lives in its own `.venv-airflow`; its setup
-is in [docs/DEMO.md](docs/DEMO.md). The full DAG retrains and replaces the models, thresholds and 2024 review list
-in `CURATED_URI`.
+**Step 6 (optional). Run a monthly update** with the frozen models and thresholds from step 5. The study covers
+2012–2024, so the demo reprocesses November 2024. Running it again on the same source file skips every Spark task.
 
 ```bash
-source scripts/demo-env.sh
-airflow dags unpause colombia_impo_dashboard_pipeline
-airflow dags trigger colombia_impo_dashboard_pipeline
 airflow dags unpause colombia_impo_monthly_update
-airflow dags trigger colombia_impo_monthly_update --conf '{"month": "2024-11", "force": false}'
+airflow dags trigger colombia_impo_monthly_update --conf '{"month": "2024-11", "force": false, "master": "<as in step 5>"}'
+# without Airflow (no publication):
+python -m colombia_impo.incremental.update_month --month 2024-11
 ```
 
-Tests run on a local Spark session and need no AWS access:
+**Step 7. Open the dashboard on your results.** `bash scripts/start-demo.sh` already started it (open it as in
+[section 6](#6-streamlit-demo)); otherwise run `streamlit run app/Home.py`. Each data source then needs:
 
-```bash
-python -m pytest
-```
+- **Published dashboard tables:** the release from step 5, option A.
+- **Live S3 tables:** steps 4 and 5 with either option. Home and Model Evaluation also read the release.
+- **Repository snapshot:** nothing.
+
+**Figures and reports.** To redraw the EDA figures and rebuild the final report from your results, see
+[eda/figures/README.md](eda/figures/README.md) and [report/README.md](report/README.md).
+
+**Clean up.** Stop or terminate the EC2 instances when you finish. The outputs stay under `CURATED_URI` until you
+delete them, for example with `aws s3 rm --recursive s3://<your-bucket>/colombia-impo/`.
+
+---
 
 ## 9. Repository layout
 
@@ -414,7 +537,11 @@ docs/                runbooks, data dictionary, table interfaces, cloud usage lo
 | [docs/CLOUD_USAGE_LOG.md](docs/CLOUD_USAGE_LOG.md) | EC2 cluster sessions and Spark application IDs |
 | [docs/spark_usage_report.html](docs/spark_usage_report.html) | Spark usage milestone report (HTML, see [section 7](#7-milestone-reports)) |
 
-**Limitations.** The benchmarks are descriptive; neither the trends nor the fixed basket identify causal changes in
+---
+
+## 10. Limitations
+
+The benchmarks are descriptive; neither the trends nor the fixed basket identify causal changes in
 transport prices. Errors are on the log scale, and predicted dollar freight uses `expm1` without a retransformation-bias
 correction. The 2024 holdout has now been viewed, so further tuning needs a new evaluation year. Review listings
 have not been validated against confirmed cases. The study scope is 2012–2024. The demo configuration
