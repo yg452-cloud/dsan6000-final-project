@@ -42,71 +42,245 @@ This is a collaborative writing framework, not a submission-ready manuscript. Wo
 
 ## Introduction {#sec-intro}
 
-**Owner: Bo · Length: 450–600 words**
-
-::: {.callout-important title="Bo — Required References"}
-Cite external background claims, prior studies, data sources, and technical foundations. **Use `@citation_key` in the text and add verified entries to `report/references.bib`.** Check existing entries before citing them. Section 1.2 must engage with relevant research.
-:::
-
 ### Research Context and Motivation
 
-**Writing guidance:** Explain the substantive importance of import freight costs and why declarations must be compared in their value, weight, and logistics context. Support external background claims with citations and verified entries in `references.bib`.
+Freight is part of the delivered cost of imports. Its importance depends on the
+goods being moved and how they travel. Hummels documents different long-run
+patterns in air and ocean shipping costs, illustrating why a single average can
+hide meaningful differences across modes [@hummels2007transportation].
+Even the same dollar charge has different implications across declarations. It
+absorbs a larger share of cargo value when the goods are worth less and
+represents a higher cost per kilogram when the cargo is lighter. Product, origin,
+transport mode and point of entry give additional context for deciding which
+records can be compared.
 
-[Write here]
+Colombia's import microdata link reported freight with cargo value, weight and
+the circumstances of each declaration [@dane2025impo]. The study covers 2012
+through 2024, spanning several years before the pandemic-era disruption,
+the disruption itself and the subsequent adjustment in freight rates
+[@pulidopescador2024domestic]. This coverage lets us compare periods and
+trade groups on a common basis. It also lets us test whether a model fitted to
+earlier declarations predicts freight on later records, when both shipping
+conditions and the composition of imports may have changed.
 
 ### Related Literature and Research Positioning
 
-**Writing guidance:** Organize relevant literature around trade/transport costs, contextual freight prediction, and residual-based screening where suitable sources exist. Explain how the project relates to these approaches and what its integrated workflow adds. **Cite the actual studies and add verified entries to `references.bib`.** State a bounded project contribution; do not assert an unexplored research gap from only two papers or treat tool documentation as substantive literature.
+Graziano and Tian use Colombian product-level import data and local mobility
+measures to study disruptions at exporting cities, ports and importing cities.
+They find that import quantities fell at the onset of the pandemic and that
+higher shipping costs and foreign export prices contributed to the later recovery
+in import values [@graziano2023trade]. Pulido uses a quantitative trade model to
+estimate how the 2020 to 2023 disruption in container freight rates affected
+Colombian welfare through domestic and international trade links
+[@pulidopescador2024domestic]. These studies motivate tracking freight alongside
+cargo value and physical weight, and examining how the relationship varies by
+where and how goods enter Colombia.
 
-[Write here]
+We study descriptive burdens and prediction at the declaration level. For
+review, we follow the idea of contextual anomalies, which are judged relative
+to observations with relevant shared characteristics [@chandola2009anomaly].
+We estimate expected freight from declared cargo and logistics features, then
+compare positive prediction residuals with thresholds from supported groups.
+The selected comparison group and its calibration sample size give a reviewer
+an explanation for each listing and a basis for investigating the charge.
 
 ### Research Questions and Contributions
 
-**Writing guidance:** State RQ1 on temporal/group variation, RQ2 on the incremental out-of-time predictive value of logistics features beyond value and weight, and RQ3 on traceable manual-review prioritization. Distinguish empirical findings from engineering contributions. Claim only what the saved results and execution evidence can establish; do not claim methodological novelty merely from combining tools.
+1. **RQ1.** How does freight burden vary over time and across products,
+   origins, transport modes and entry points?
+2. **RQ2.** How much does adding logistics features improve prediction on
+   later declarations beyond a baseline using cargo value and weight?
+3. **RQ3.** How can residual thresholds for comparable declarations prioritize
+   cases for manual review and record the basis for each listing?
 
-[Write here]
+The empirical contribution is a set of comparable freight benchmarks, a
+forward-in-time comparison of the two models and a review list with explicit
+thresholds and group support. The engineering contribution is an executed
+workflow that preserves the link to each source file. The saved reconciliation
+and Spark logs document how the study data were prepared, and the tested
+monthly update shows how the workflow processes a source month and refreshes
+the outputs used by the query application.
 
 ## Data and Computational Methods {#sec-data}
 
-**Owner: Bo · Length: 950–1,150 words**
-
 ### Data Source and Study Coverage
 
-**Writing guidance:** Describe source, 2012–2024 coverage, scale, fields, and the declaration as the unit of analysis. Distinguish declarations from shipments and source-file dates from declaration dates. **Cite the data source and add its entry to `references.bib`.**
+The input is the DSAN 6000 course S3 copy of the Colombian import microdata
+published by the Departamento Administrativo Nacional de Estadística (DANE).
+DANE compiles the statistics from import declarations supplied by Colombia's
+tax and customs authority, DIAN [@dane2025impo; @jacobs2026colombia].
+The study manifest covers January 2012 through December 2024 with one CSV
+for each of 156 source months and 9.86 GB in total. It records the object key,
+size, last-modified time and ETag. The ingest keeps the source URI on each row,
+so a record can be traced back to its input file.
+[Source manifest](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/impo_manifest.csv).
 
-**Suggested figures/tables:** Dataset overview.
-
-[Write here]
+One row represents a record in the import declaration data. A physical shipment
+can span several records. The analysis uses declared freight and free-on-board
+(FOB) value in US dollars, net weight in kilograms, the two-digit tariff chapter
+(HS2), country of origin and country of dispatch, mode of transport and entry
+point. The source folder gives the year and month for file tracking and
+storage. For time-based analysis we parse the record's `FECH` field, which DANE
+defines as the processing date and the course files supply as `YYMM`.
+[DANE field definition](https://microdatos.dane.gov.co/index.php/catalog/473/variable/F10/V384?name=FECH)
+and [project data dictionary](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/docs/DATA_DICTIONARY.md).
 
 ### Data Quality, Reconciliation, and Sample Definition
 
-**Writing guidance:** Integrate consequential cleaning rules, quality flags, malformed-row accounting, and record-count/FOB reconciliation. Define the shared `eligible()` sample once and distinguish flags from exclusions, including positive placeholder-like freight retained by the filter. Explain how these choices constrain interpretation. Use `results/pipeline/` and `common/sample.py`; define freight measures in the following subsection.
+Spark reads each file using the detected header and delimiter. The parser
+normalizes decimal commas, converts missing-value sentinels and unparseable
+numeric values to null, and recovers HS2 by restoring leading zeros to tariff
+codes before taking their first two digits. It retains well-formed records
+with flags for three conditions. A required measurement (freight, FOB or
+weight) can be missing or nonpositive, the processing month can be missing or
+outside the range of 1 to 12, and reported freight can be at or below the USD 0.04
+placeholder cutoff. The flags can overlap.
 
-**Suggested figures/tables:** Raw, curated, and eligible counts; concise quality/reconciliation evidence.
+For reconciliation, a permissive read applies the same numeric conversion to
+the CSVs and identifies the malformed records excluded during ingest. The
+audit compares counts and FOB totals by source month. The original totals
+agree in 155 of 156 months within the FOB tolerance. May 2022 contains five
+malformed records with USD 157,622 in parsed FOB. After accounting for these
+records, the curated data match the well-formed record count exactly and
+the FOB total within a relative tolerance of $10^{-9}$ in all 156 months.
+[Monthly reconciliation](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/reconciliation.csv).
 
-[Write here]
+The shared `eligible()` filter requires a processing year between 2012 and
+2024, a processing month between 1 and 12, and strictly positive freight,
+FOB and net weight. A positive freight amount at or below USD 0.04 can still
+qualify, and records with missing categorical fields can qualify as well.
+The freight summaries therefore describe the positive-value sample in
+@tbl-declarations and can reflect small reported charges flagged as possible
+placeholders. About 99.66% of curated records meet the sample definition.
+[Eligibility code](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/common/sample.py)
+and [monthly quality counts](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/quality_by_month.csv).
+
+```{python}
+#| include: false
+
+import json
+import os
+from csv import DictReader
+from pathlib import Path
+
+results_dir = Path(os.environ["QUARTO_PROJECT_ROOT"]).parent / "results"
+pipeline_dir = results_dir / "pipeline"
+clean_run = json.loads((pipeline_dir / "full_clean_run.json").read_text(encoding="utf-8"))
+benchmark_run = json.loads(
+    (results_dir / "benchmark" / "run_summary.json").read_text(encoding="utf-8")
+)
+
+
+def read_pipeline_csv(filename):
+    with (pipeline_dir / filename).open(encoding="utf-8", newline="") as handle:
+        return list(DictReader(handle))
+
+
+quality_counts = clean_run["quality_counts"]
+executors = {row["executor_id"]: row for row in read_pipeline_csv("executor_evidence.csv")}
+for executor in executors.values():
+    executor["successful_tasks"] = int(executor["tasks"]) - int(executor["failed_tasks"])
+
+storage_queries = {row["storage"]: row for row in read_pipeline_csv("storage_benchmark.csv")}
+```
+
+| Stage or quality flag | Records |
+| --- | ---: |
+| Raw records | `{python} f"{clean_run['raw_rows']:,}"` |
+| Curated records | `{python} f"{clean_run['rows']:,}"` |
+| Eligible records | `{python} f"{benchmark_run['eligible_rows']:,}"` |
+| Missing or nonpositive measurement | `{python} f"{quality_counts['flag_nonpositive_value']:,}"` |
+| Invalid processing month | `{python} f"{quality_counts['flag_invalid_month']:,}"` |
+| Freight at or below USD 0.04 | `{python} f"{quality_counts['flag_placeholder_freight']:,}"` |
+
+: Declaration counts and quality flags in the main pipeline run. {#tbl-declarations}
 
 ### Analytical Measures {#sec-measures}
 
-**Writing guidance:** Define the three shared freight measures here once: aggregate burden = sum(freight)/sum(FOB); freight per kilogram = sum(freight)/sum(net weight); median record burden = the approximate median of individual freight/FOB ratios. State percentage versus USD/kg units, denominators, declaration-date aggregation, and Spark approximate-median accuracy of 10,000. Explain why ratios of sums differ from the mean or median of record ratios and what each measure captures. Use `src/colombia_impo/benchmark/metrics.py` and the common eligible sample as the authoritative implementation; later chapters should reference @sec-measures rather than repeat these definitions. Cite any external methodological sources and add verified entries to `references.bib`.
+The benchmarks use three measures for the eligible records in each period or
+comparison group. Monthly and annual summaries use the processing month and
+year derived from `FECH`.
 
-[Write here]
+- **Aggregate freight burden** is total freight divided by total FOB, reported
+  as a percentage. It equals the mean of the record-level freight-to-FOB ratios
+  weighted by each record's share of total FOB. It measures freight per dollar
+  of imported goods across the group.
+- **Freight per kilogram** is total freight divided by total net weight and is
+  reported in USD/kg. Each record's freight per kilogram contributes in
+  proportion to its share of the group's weight.
+- **Median record burden** is the approximate median of the individual
+  freight-to-FOB ratios, reported as a percentage. Each declaration enters the
+  distribution once, which makes the median a measure of the typical record.
+  Spark's `percentile_approx` uses a quantile of 0.5 and an accuracy parameter
+  of 10,000 [@spark2025percentile].
+
+The ratio of sums describes the burden across the value or mass of a group's
+trade. By giving each declaration equal weight, the record median can move
+differently when high-value cargo accounts for a large share of the group's FOB.
+[Metric definitions in code](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/benchmark/metrics.py).
 
 ### Distributed Execution
 
-**Writing guidance:** Describe the master, two workers, and resource configuration. Use executor and application records to establish successful work on both hosts across relevant stages, distinguishing separate executions. Explain the computational role of the cluster without unsupported single-machine memory or scaling claims. Cite official technical sources in `.bib` and link actual execution evidence.
+The main pipeline ran on an EC2 standalone cluster with one Spark master and
+two workers, using Spark 3.5.7 and Java 17. Each worker offered two cores
+and a 4 GiB allocation. Each application used one executor per worker with
+two cores and a 3 GiB heap. The master manages the cluster resources and the
+executors run tasks from the application [@spark2025standalone]. During ingest
+those tasks scan and normalize the source files and write the Parquet
+partitions. Subsequent applications read the partitions for benchmarks, model
+training and review scoring.
 
-**Suggested figures/tables:** End-to-end architecture; compact Spark task-evidence table.
+Both ingest executors completed work, as shown in @tbl-ingest-executors. A
+task attempt is a logged execution of a task, and a retry creates another
+attempt. The integrated run on November 29 and 30 records successful work on both
+workers across the benchmark, modeling, review and monthly update
+applications. The December 5 annual-group analysis has its own execution
+record.
+[Ingest evidence](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/executor_evidence.csv),
+[pipeline audit](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/incremental/full_pipeline_run.json)
+and [annual-group provenance](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/docs/ANNUAL_GROUPS.md).
 
-[Write here]
+| Executor | Attempts | Successful | Unsuccessful |
+| --- | ---: | ---: | ---: |
+| 0 | `{python} f"{int(executors['0']['tasks']):,}"` | `{python} f"{int(executors['0']['successful_tasks']):,}"` | `{python} f"{int(executors['0']['failed_tasks']):,}"` |
+| 1 | `{python} f"{int(executors['1']['tasks']):,}"` | `{python} f"{int(executors['1']['successful_tasks']):,}"` | `{python} f"{int(executors['1']['failed_tasks']):,}"` |
+
+: Spark task attempts recorded for the two ingest executors. {#tbl-ingest-executors}
 
 ### Partitioned Storage and Query Performance
 
-**Writing guidance:** Explain source-year/month partitioning and Parquet. Compare the same CSV/Parquet aggregation using `storage_benchmark.csv`, reporting selected months, timing boundaries, input bytes, and result agreement. Interpret the observed performance without extrapolating one measurement to a general speedup guarantee. Cite official documentation for external storage claims and add entries to `.bib`.
+The pipeline writes Zstandard-compressed Parquet partitioned by source year
+and month. This layout gives the monthly update a unit of replacement and
+lets queries filter on the relevant partitions. Parquet stores column data
+together, so Spark can read the required columns for an aggregation
+[@spark2025parquet]. The full curated history occupies about 485 MB in the
+run audit. That storage total reflects the selected columns, parsed data
+types and compression.
+[Clean-run audit](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/full_clean_run.json).
 
-**Suggested figures/tables:** Storage/query comparison.
+The freight-burden benchmark uses the source-year partition key, declared
+freight and FOB to calculate one ratio for the January, February and March
+2024 source files. Spark uses the same aggregation for the CSV and Parquet
+inputs, and the benchmark checks that the returned ratios agree within its
+numerical tolerance. @tbl-storage-comparison reports elapsed time from
+query execution through collection of the result, after Spark constructs
+the input DataFrames. Executor input bytes measure reads recorded in
+Spark's task metrics. Driver-side file listing and header reads sit
+outside that byte count.
 
-[Write here]
+Parquet cut observed query time from 18.92 to 2.53 seconds and read roughly
+one thirtieth as many input bytes. The result describes this aggregation on
+three source months and an already materialized Parquet dataset. Measuring
+the cost of a full refresh would also require timing the conversion and write.
+[Benchmark results](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/storage_benchmark.csv)
+and [query implementation](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/pipeline/storage_benchmark.py).
+
+| Format | Query seconds | Executor input bytes |
+| --- | ---: | ---: |
+| CSV | `{python} f"{float(storage_queries['csv']['seconds']):.2f}"` | `{python} f"{int(storage_queries['csv']['bytes_read']):,}"` |
+| Parquet | `{python} f"{float(storage_queries['parquet']['seconds']):.2f}"` | `{python} f"{int(storage_queries['parquet']['bytes_read']):,}"` |
+
+: CSV and Parquet query measurements for the January through March 2024 source months. {#tbl-storage-comparison}
 
 ## Exploratory Data Analysis {#sec-eda}
 
