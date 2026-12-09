@@ -9,8 +9,8 @@ from pyspark.sql import SparkSession
 
 from colombia_impo.common.tables import QUALITY_FLAG_COLUMNS
 from colombia_impo.pipeline.ingest_spark import (
-    SourceLayout, add_quality_flags, clean_num, core_columns, hs2_from_naban, parse_layout, read_group,
-    write_curated,
+    SourceLayout, add_quality_flags, clean_num, core_columns, hs2_from_naban, monthly_summary, parse_layout,
+    read_group, write_curated, written_months,
 )
 
 
@@ -150,3 +150,62 @@ def test_write_curated_clears_a_month_whose_new_source_is_empty(spark: SparkSess
         spark.conf.unset("spark.sql.sources.partitionOverwriteMode")
     assert {row.month: row["count"] for row in counts} == {1: 1}
     assert list((tmp_path / "curated/year=2024/month=02").glob("*.parquet"))  # still a scanned month
+
+
+def write_month_sources(tmp_path: Path, header: str, records: dict[str, int]) -> list[Path]:
+    """One CSV per source month folder (e.g. "02_Febrero") with the given number of records."""
+    sources = []
+    for month, count in records.items():
+        folder = tmp_path / "Impo_2024" / month
+        folder.mkdir(parents=True, exist_ok=True)
+        line = f"240{month[1]};23;249;1;8471300000;03;Cartagena;Shanghai;10;25;2"
+        source = folder / "imports.csv"
+        source.write_text("\n".join([header, *[line] * count]) + "\n", encoding="utf-8")
+        sources.append(source)
+    return sources
+
+
+def test_write_curated_creates_a_partition_for_a_first_month_without_records(
+    spark: SparkSession, tmp_path: Path
+) -> None:
+    """March is ingested for the first time and its CSV has only the header."""
+    header = "FECH;PAISGEN;PAISPRO;VIATRANS;NABAN;CODLUIN;LUIN;CUIDAEXP;PNK;VAFODO;FLETE"
+    january, march = write_month_sources(tmp_path, header, {"01_Enero": 1, "03_Marzo": 0})
+    target = str(tmp_path / "curated")
+    spark.conf.set("spark.sql.sources.partitionOverwriteMode", "dynamic")
+    try:
+        write_curated(spark, {parse_layout(header): [str(january), str(march)]}, target)
+        curated = spark.read.parquet(target)
+        counts = {row.month: row["count"] for row in curated.groupBy("month").count().collect()}
+        months = written_months(curated)
+    finally:
+        spark.conf.unset("spark.sql.sources.partitionOverwriteMode")
+    assert counts == {1: 1}
+    assert list((tmp_path / "curated/year=2024/month=03").glob("*.parquet"))
+    assert months == {(2024, 1), (2024, 3)}
+
+
+def test_monthly_summary_reports_a_month_emptied_by_a_new_source(spark: SparkSession, tmp_path: Path) -> None:
+    """February had records; its CSV is reduced to the header and ingested again."""
+    header = "FECH;PAISGEN;PAISPRO;VIATRANS;NABAN;CODLUIN;LUIN;CUIDAEXP;PNK;VAFODO;FLETE"
+    layout = parse_layout(header)
+    january, february = write_month_sources(tmp_path, header, {"01_Enero": 1, "02_Febrero": 2})
+    target = str(tmp_path / "curated")
+    spark.conf.set("spark.sql.sources.partitionOverwriteMode", "dynamic")
+    try:
+        write_curated(spark, {layout: [str(january), str(february)]}, target)
+        february.write_text(f"{header}\n", encoding="utf-8")
+        write_curated(spark, {layout: [str(february)]}, target)
+        summary = monthly_summary(spark, target, [{"year": "2024", "month": "1"}, {"year": "2024", "month": "2"}])
+    finally:
+        spark.conf.unset("spark.sql.sources.partitionOverwriteMode")
+    assert [tuple(row) for row in summary.itertuples(index=False)] == [(2024, 1, 1, 25.0), (2024, 2, 0, 0.0)]
+
+
+def test_monthly_summary_rejects_a_month_that_was_never_written(spark: SparkSession, tmp_path: Path) -> None:
+    header = "FECH;PAISGEN;PAISPRO;VIATRANS;NABAN;CODLUIN;LUIN;CUIDAEXP;PNK;VAFODO;FLETE"
+    [january] = write_month_sources(tmp_path, header, {"01_Enero": 1})
+    target = str(tmp_path / "curated")
+    write_curated(spark, {parse_layout(header): [str(january)]}, target)
+    with pytest.raises(RuntimeError, match=r"\(2024, 2\)"):
+        monthly_summary(spark, target, [{"year": "2024", "month": "1"}, {"year": "2024", "month": "2"}])

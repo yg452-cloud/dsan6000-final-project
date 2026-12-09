@@ -6,7 +6,7 @@
     invalid UTF-8 bytes become U+FFFD, and numbers follow the shared parsing rule;
   * parsed records get the three quality flags defined in common.tables;
   * output is <output>/year=YYYY/month=MM/*.parquet, overwriting only those partitions;
-    a month whose new source has no records is emptied rather than left with old rows.
+    a month whose new source has no records gets an empty partition rather than old rows or none.
 
 After writing, the job counts rows and FOB per month from the written Parquet and
 saves them to results/pipeline/ingest_spark_log.csv as a quality record.
@@ -50,6 +50,7 @@ LOG_DIR = PROJECT_ROOT / "results" / "pipeline"
 SPARK_LOG = LOG_DIR / "ingest_spark_log.csv"
 HEADER_BYTES = 65536
 PATH_PARTITION_PATTERN = r"Impo_(\d{4})/(\d{2})_"
+PARTITION_DIR_PATTERN = r"/year=(\d{4})/month=(\d{1,2})/"
 
 
 def normalise_header(name: str) -> str:
@@ -227,7 +228,8 @@ def write_curated(spark: SparkSession, groups: dict[SourceLayout, list[str]], ou
     """Replace the partition of every source month in `groups` and keep all other months.
 
     Dynamic partition overwrite replaces only partitions that receive rows, so a month whose
-    new source has no records would keep its old files. Such a month is emptied after the write.
+    new source has no records would keep its old files, or never get a partition on its first
+    ingest. Such a month gets a single empty Parquet file instead, so it is still a scanned month.
     """
     threshold = float(load_params("pipeline")["placeholder_freight_max_usd"])
     combined = add_quality_flags(read_layouts(spark, groups), threshold)
@@ -237,21 +239,39 @@ def write_curated(spark: SparkSession, groups: dict[SourceLayout, list[str]], ou
      .partitionBy("year", "month").parquet(to_s3a(output_uri)))
     empty = spark.createDataFrame([], combined.drop("year", "month").schema)
     for uri, files in before.items():
-        if files and partition_files(spark, uri) == files:
+        if partition_files(spark, uri) == files:
             empty.write.mode("overwrite").option("compression", "zstd").parquet(to_s3a(uri))
 
 
+def written_months(curated: DataFrame) -> set[tuple[int, int]]:
+    """(year, month) of every partition holding a Parquet file, including months with zero rows.
+
+    A month with no records is written as an empty file, which groupBy cannot see. Telling
+    "processed but empty" from "never processed" therefore needs the partition paths.
+    """
+    found = (re.search(PARTITION_DIR_PATTERN, path) for path in curated.inputFiles())
+    return {(int(match[1]), int(match[2])) for match in found if match}
+
+
 def monthly_summary(spark: SparkSession, output_uri: str, rows: list[dict]) -> pd.DataFrame:
-    wanted = {(int(r["year"]), int(r["month"])) for r in rows}
-    summary = (
-        spark.read.parquet(to_s3a(output_uri))
-        .groupBy("year", "month")
+    """Rows and FOB per manifest month; a written month without records reports zero rows."""
+    wanted = sorted({(int(r["year"]), int(r["month"])) for r in rows})
+    curated = spark.read.parquet(to_s3a(output_uri))
+    missing = sorted(set(wanted) - written_months(curated))
+    if missing:
+        raise RuntimeError(f"No output partition for months {missing}")
+    counts = (
+        curated.groupBy("year", "month")
         .agg(F.count(F.lit(1)).alias("rows_loaded"), F.sum("fob_usd").alias("fob_usd_sum"))
         .toPandas()
         .astype({"year": int, "month": int})
     )
-    keep = summary.apply(lambda r: (r.year, r.month) in wanted, axis=1)
-    return summary[keep].sort_values(["year", "month"]).reset_index(drop=True)
+    return (
+        pd.DataFrame(wanted, columns=["year", "month"])
+        .merge(counts, how="left", on=["year", "month"], validate="one_to_one")
+        .fillna({"rows_loaded": 0, "fob_usd_sum": 0.0})
+        .astype({"rows_loaded": "int64"})
+    )
 
 
 def run(settings: Settings, args: argparse.Namespace, output_uri: str) -> int:

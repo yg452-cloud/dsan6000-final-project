@@ -1,8 +1,11 @@
 """Tests for reconcile (owner A)."""
 
-import pandas as pd
+from pathlib import Path
 
-from colombia_impo.pipeline.reconcile import compare_totals
+import pandas as pd
+from pyspark.sql import SparkSession
+
+from colombia_impo.pipeline.reconcile import compare_totals, parquet_month_totals
 
 
 def test_compare_totals_matches_identical_months() -> None:
@@ -49,3 +52,20 @@ def test_compare_totals_accounts_for_malformed_rows_and_keeps_raw_differences() 
     assert actual["is_match"].tolist() == [False, False]
     assert actual["accepted_rows_diff"].tolist() == [0, 0]
     assert actual["is_reconciled"].tolist() == [True, False]
+
+
+def test_parquet_month_totals_keeps_empty_partitions_and_they_reconcile(spark: SparkSession, tmp_path: Path) -> None:
+    """2024-02 was written as an empty partition; 2024-03 was never written."""
+    schema = "fob_usd double"
+    spark.createDataFrame([(25.0,)], schema).write.parquet(str(tmp_path / "curated/year=2024/month=01"))
+    spark.createDataFrame([], schema).write.parquet(str(tmp_path / "curated/year=2024/month=02"))
+
+    parquet = parquet_month_totals(spark, str(tmp_path / "curated"), ["2024-01", "2024-02", "2024-03"])
+    assert [tuple(row) for row in parquet.itertuples(index=False)] == [(2024, 1, 1, 25.0), (2024, 2, 0, 0.0)]
+
+    raw = pd.DataFrame(
+        [(2024, 1, 1, 25.0), (2024, 2, 0, 0.0), (2024, 3, 0, 0.0)],
+        columns=["year", "month", "raw_rows", "raw_fob_usd"],
+    )
+    actual = compare_totals(raw, parquet)
+    assert actual["is_reconciled"].tolist() == [True, True, False]  # processed-but-empty vs never processed
