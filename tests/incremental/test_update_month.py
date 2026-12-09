@@ -1,5 +1,6 @@
 from dataclasses import asdict
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -157,6 +158,18 @@ def test_scoring_replaces_only_selected_review_partition_even_when_empty(spark, 
     assert update.score_month(spark, settings, 2024, 11) == 0
     remaining = spark.read.parquet(tables.table_uri(settings, tables.REVIEW_LIST)).select("month", "freight_usd")
     assert [tuple(r) for r in remaining.collect()] == [(10, 6.)]
+
+
+def test_scoring_rejects_a_month_that_was_never_ingested(spark, settings_with_model):
+    """December has no IMPORTS partition, so it must not get an empty, "scored" review partition."""
+    from colombia_impo.review.score import score_months
+
+    settings = settings_with_model
+    write_imports(spark, settings)
+    write_threshold(spark, settings, -100.)
+    with pytest.raises(ValueError, match=r"\(2024, 12\)"):
+        score_months(spark, settings, [(2024, 11), (2024, 12)])
+    assert not (Path(tables.table_uri(settings, tables.REVIEW_LIST)) / "year=2024").exists()
 
 
 def test_scored_month_without_listings_stays_in_review_summaries(spark, tmp_path, settings_with_model):

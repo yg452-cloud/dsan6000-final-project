@@ -29,6 +29,7 @@ from colombia_impo.common.tables import (
 )
 from colombia_impo.modeling.dataset import add_model_columns
 from colombia_impo.modeling.evaluate import predict
+from colombia_impo.pipeline.ingest_spark import written_months
 from colombia_impo.review.calibrate import REVIEW_MODEL, level_name
 
 OUTPUT_DIR = PROJECT_ROOT / "results" / "review"
@@ -88,11 +89,17 @@ def score_months(spark: SparkSession, settings: Settings, months: Sequence[tuple
     """Score the given source months, overwrite their REVIEW_LIST partitions; return rows listed.
 
     Reads only the frozen logistics model and thresholds; never retrains. Entry point for D.
+    Every month needs an IMPORTS partition: an empty REVIEW_LIST partition means "scored,
+    nothing listed", so a month that was never ingested must fail rather than get one.
     """
     params = load_params("review")
     wanted = reduce(lambda acc, ym: acc | ((F.col("year") == ym[0]) & (F.col("month") == ym[1])),
                     months, F.lit(False))
-    imports = spark.read.parquet(to_s3a(table_uri(settings, IMPORTS))).where(wanted)
+    curated = spark.read.parquet(to_s3a(table_uri(settings, IMPORTS)))
+    missing = sorted(set(months) - written_months(curated))
+    if missing:
+        raise ValueError(f"No {IMPORTS} partition for months {missing}; ingest them before scoring")
+    imports = curated.where(wanted)
     model = PipelineModel.load(to_s3a(table_uri(settings, MODEL_LOGISTICS)))
     thresholds = spark.read.parquet(to_s3a(table_uri(settings, REVIEW_THRESHOLDS)))
     versions = {row.rule_version for row in thresholds.select("rule_version").distinct().collect()}
