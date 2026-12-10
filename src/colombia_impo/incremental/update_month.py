@@ -24,7 +24,7 @@ from colombia_impo.pipeline import build_manifest, ingest_spark
 def find_new_months(manifest: pd.DataFrame, registry: pd.DataFrame) -> list[tuple[int, int]]:
     """Return unprocessed source months in chronological order."""
     return sorted({(int(row.year), int(row.month)) for row in manifest.itertuples()
-                   if not is_processed(registry, row.s3_uri, row.etag)})
+                   if not is_processed(registry, int(row.year), int(row.month), row.s3_uri, row.etag)})
 
 
 def source_version(settings: Settings, year: int, month: int) -> tuple[str, str]:
@@ -82,9 +82,9 @@ def _now() -> str:
 
 def begin_month(settings: Settings, year: int, month: int, force: bool = False) -> RegistryEntry:
     uri, etag = source_version(settings, year, month)
-    latest = latest_entry(read_registry(settings), uri, etag)
-    if not force and latest is not None and latest.status == "success":
-        return replace(RegistryEntry(**latest.to_dict()), message="skipped")
+    registry = read_registry(settings)
+    if not force and is_processed(registry, year, month, uri, etag):
+        return replace(RegistryEntry(**latest_entry(registry, year, month).to_dict()), message="skipped")
     entry = RegistryEntry(uri, etag, year, month, "started", _now(), "", 0, 0,
                           str(load_params("review")["rule_version"]))
     append_entry(settings, entry)

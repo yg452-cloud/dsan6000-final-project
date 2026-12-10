@@ -17,7 +17,9 @@ from pyspark.sql import functions as F
 from colombia_impo.common.config import load_settings
 from colombia_impo.common.spark_session import build_spark, to_s3a
 from colombia_impo.common.tables import IMPORTS, PARTITION_COLUMNS, table_uri
-from colombia_impo.pipeline.ingest_spark import LOG_DIR, group_by_layout, partition_filter, read_layouts, read_manifest
+from colombia_impo.pipeline.ingest_spark import (
+    LOG_DIR, group_by_layout, partition_filter, read_layouts, read_manifest, written_months,
+)
 
 FOB_RELATIVE_TOLERANCE = 1e-9
 
@@ -61,11 +63,26 @@ def raw_month_totals(spark: SparkSession, manifest: pd.DataFrame) -> pd.DataFram
 
 
 def parquet_month_totals(spark: SparkSession, imports_uri: str, months: list[str] | None = None) -> pd.DataFrame:
-    """Per partition of the cleaned Parquet. Columns: year, month, parquet_rows, parquet_fob_usd."""
+    """Per partition of the cleaned Parquet. Columns: year, month, parquet_rows, parquet_fob_usd.
+
+    A partition written without records (its source CSV had only a header) reports zero rows,
+    so it reconciles against an empty raw month. A month with no partition stays absent and
+    therefore does not reconcile.
+    """
     curated = spark.read.parquet(to_s3a(imports_uri))
+    written = written_months(curated)
     if months:
         curated = curated.where(partition_filter(months))
-    return month_totals(curated, "parquet")
+        written = {(year, month) for year, month in written if f"{year}-{month:02d}" in months}
+    totals = month_totals(curated, "parquet")
+    counted = set(zip(totals["year"], totals["month"]))
+    empty = pd.DataFrame(
+        [(year, month, 0, 0.0) for year, month in sorted(written - counted)],
+        columns=list(totals.columns),
+    )
+    return (pd.concat([totals, empty], ignore_index=True) if not empty.empty else totals).astype(
+        {"year": int, "month": int, "parquet_rows": "int64"}
+    )
 
 
 def relative_fob_difference(actual: pd.Series, expected: pd.Series) -> pd.Series:

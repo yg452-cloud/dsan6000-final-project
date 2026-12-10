@@ -27,14 +27,15 @@ executes the project interpreter through `ExternalPythonOperator`.
 For a new checkout, after installing the project requirements:
 
 ```bash
-uv venv --python /usr/bin/python3 .venv-airflow
+uv venv --python 3.12 .venv-airflow
 uv pip install --python .venv-airflow/bin/python 'apache-airflow==2.11.0' \
   --constraint https://raw.githubusercontent.com/apache/airflow/constraints-2.11.0/constraints-3.12.txt
 bash scripts/start-demo.sh
 ```
 
-On this master, `scripts/demo-env.sh` sources `~/spark-project-env.sh`, uses
-Spark 3.5.7 / Java 17, and assigns 3 GiB per executor with 2 cores per worker.
+On this master, `scripts/demo-env.sh` sources `~/spark-project-env.sh` (Java 17
+and the node's IP), then unsets `SPARK_HOME` so that the driver always uses the
+PySpark 3.5.7 in `.venv`. It assigns 3 GiB per executor with 2 cores per worker.
 Change the master IP there and in the DAG defaults if moving the cluster.
 The Spark master and both workers must be started separately after an EC2 reboot.
 See [cluster startup and checks](SPARK_PIPELINE.md#start-the-existing-cluster-after-a-reboot).

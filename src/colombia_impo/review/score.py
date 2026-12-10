@@ -12,9 +12,10 @@ from __future__ import annotations
 
 import argparse
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from functools import reduce
 
+import pandas as pd
 from pyspark.ml import PipelineModel
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
@@ -28,6 +29,7 @@ from colombia_impo.common.tables import (
 )
 from colombia_impo.modeling.dataset import add_model_columns
 from colombia_impo.modeling.evaluate import predict
+from colombia_impo.pipeline.ingest_spark import written_months
 from colombia_impo.review.calibrate import REVIEW_MODEL, level_name
 
 OUTPUT_DIR = PROJECT_ROOT / "results" / "review"
@@ -87,11 +89,17 @@ def score_months(spark: SparkSession, settings: Settings, months: Sequence[tuple
     """Score the given source months, overwrite their REVIEW_LIST partitions; return rows listed.
 
     Reads only the frozen logistics model and thresholds; never retrains. Entry point for D.
+    Every month needs an IMPORTS partition: an empty REVIEW_LIST partition means "scored,
+    nothing listed", so a month that was never ingested must fail rather than get one.
     """
     params = load_params("review")
     wanted = reduce(lambda acc, ym: acc | ((F.col("year") == ym[0]) & (F.col("month") == ym[1])),
                     months, F.lit(False))
-    imports = spark.read.parquet(to_s3a(table_uri(settings, IMPORTS))).where(wanted)
+    curated = spark.read.parquet(to_s3a(table_uri(settings, IMPORTS)))
+    missing = sorted(set(months) - written_months(curated))
+    if missing:
+        raise ValueError(f"No {IMPORTS} partition for months {missing}; ingest them before scoring")
+    imports = curated.where(wanted)
     model = PipelineModel.load(to_s3a(table_uri(settings, MODEL_LOGISTICS)))
     thresholds = spark.read.parquet(to_s3a(table_uri(settings, REVIEW_THRESHOLDS)))
     versions = {row.rule_version for row in thresholds.select("rule_version").distinct().collect()}
@@ -124,8 +132,24 @@ def write_summary(listed: DataFrame, months: Sequence[tuple[int, int]]) -> None:
     summary = listed.groupBy("year", "month", "level").agg(
         F.count(F.lit(1)).alias("listed"), F.sum("freight_usd").alias("freight_usd"),
     ).orderBy("year", "month", "level")
-    summary.toPandas().to_csv(path, index=False)
+    add_unlisted_months(summary.toPandas(), months).to_csv(path, index=False)
     print(f"summary -> {path.relative_to(PROJECT_ROOT)}", flush=True)
+
+
+def add_unlisted_months(summary: pd.DataFrame, months: Iterable[tuple[int, int]]) -> pd.DataFrame:
+    """Add a zero row, with an empty level, for each scored month that listed no declaration.
+
+    A month scored without listings then stays distinct from a month never scored, which has no row.
+    """
+    present = {(int(year), int(month)) for year, month in zip(summary.year, summary.month)}
+    missing = sorted(set(months) - present)
+    if not missing:
+        return summary
+    zeros = pd.DataFrame({"year": [year for year, _ in missing], "month": [month for _, month in missing],
+                          "level": None, "listed": 0, "freight_usd": 0.0})
+    frames = [frame for frame in (summary, zeros) if not frame.empty]
+    return pd.concat(frames, ignore_index=True).sort_values(
+        ["year", "month", "level"], na_position="first", ignore_index=True)
 
 
 def main() -> int:

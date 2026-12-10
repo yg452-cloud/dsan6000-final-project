@@ -23,7 +23,7 @@ Change a table's columns only after telling every reader listed here.
 
 "metrics" = records, fob_usd, freight_usd, net_weight_kg, overall_burden, freight_per_kg, median_record_burden (definitions in `benchmark/metrics.py`).
 
-The full ingest adds the flag schema to all monthly partitions. For month-level updates, `pipeline.ingest_spark --months YYYY-MM` replaces the selected partitions and writes their row counts to `results/pipeline/ingest_spark_log.csv`. Use `common.sample.eligible()` for benchmark and modeling inputs.
+The full ingest adds the flag schema to all monthly partitions. For month-level updates, `pipeline.ingest_spark --months YYYY-MM` replaces the selected partitions, emptying one whose new source has no records, and writes their row counts to `results/pipeline/ingest_spark_log.csv`. Use `common.sample.eligible()` for benchmark and modeling inputs.
 
 
 ## Benchmark calculation contract
@@ -87,16 +87,19 @@ declarations in that source partition. `configs/review.yaml` and the published
 thresholds must carry the same rule version.
 
 D calls `review.score.score_months(spark, settings, [(year, month)])` and records its
-returned count. An empty result replaces that month's old review rows. The app
+returned count. An empty result replaces that month's old review rows, and the
+review summary keeps the month as one row with an empty `level` and `listed` 0,
+so it stays distinct from a month that was never scored. The app
 displays group keys and ranks records by residual minus threshold.
 
 Registry files contain one immutable event each. `source_uri`, `etag`, `status`,
 `rule_version` and `message` are strings. `year`, `month`, `input_rows` and
 `output_rows` are integers. The counts measure cleaned declarations and published
 review rows respectively. `started_at` identifies the attempt in UTC ISO 8601.
-`finished_at` is empty for a start and populated for success or failure. Only
-the latest successful attempt for the same URI and ETag permits a skip. Use
-`--force` to rescore the same source under new rules.
+`finished_at` is empty for a start and populated for success or failure. A skip
+requires the month's latest attempt to have succeeded on the same URI and ETag;
+once another version of the month has been processed, an older success no longer
+counts. Use `--force` to rescore the same source under new rules.
 
 ### Airflow task contracts
 

@@ -1,5 +1,6 @@
 from dataclasses import asdict
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -18,6 +19,20 @@ def test_find_new_months_skips_processed_files():
     registry = pd.DataFrame([asdict(RegistryEntry(uri, "v1", 2024, month, "success", "1", "2", 4, 1, "r"))
                              for uri, month in [("oct", 10), ("nov", 11)]])
     assert update.find_new_months(manifest, registry) == [(2024, 11)]
+
+
+def test_restored_source_version_is_processed_again(monkeypatch, tmp_path):
+    """Version A, then B, then A again: the month's outputs come from B, so A is not skipped."""
+    settings = Settings("s3://raw/", f"{tmp_path}/curated/", "us-east-1")
+    source = ["s3://raw/Impo_2024/11_Noviembre/nov.csv", "version-a"]
+    monkeypatch.setattr(update, "source_version", lambda *_: tuple(source))
+    for etag in ("version-a", "version-b"):
+        source[1] = etag
+        update.finish_month(settings, update.begin_month(settings, 2024, 11))
+    assert update.begin_month(settings, 2024, 11).message == "skipped"
+    source[1] = "version-a"
+    restored = update.begin_month(settings, 2024, 11)
+    assert (restored.status, restored.etag, restored.message) == ("started", "version-a", "")
 
 
 def test_source_version_uses_current_object(monkeypatch):
@@ -120,10 +135,8 @@ def test_rerunning_a_month_does_not_duplicate_rows(spark, tmp_path, monkeypatch,
     assert len(read_registry(settings)) == 8
 
 
-def test_scoring_replaces_only_selected_review_partition_even_when_empty(spark, settings_with_model):
-    from colombia_impo.review.score import score_months
-
-    settings = settings_with_model
+def write_imports(spark, settings):
+    """One cleaned 2024 declaration in each of October (freight 6) and November (freight 8)."""
     rows = [(2024, month, 2024, month, 100., 2., freight, "84", "023", "249", "03", "1", "file",
              False, False, False) for month, freight in [(10, 6.), (11, 8.)]]
     schema = ("year int, month int, fech_year int, fech_month int, fob_usd double, net_weight_kg double, "
@@ -132,9 +145,47 @@ def test_scoring_replaces_only_selected_review_partition_even_when_empty(spark, 
               "flag_invalid_month boolean, flag_placeholder_freight boolean")
     spark.createDataFrame(rows, schema).write.partitionBy("year", "month").parquet(
         tables.table_uri(settings, tables.IMPORTS))
+
+
+def test_scoring_replaces_only_selected_review_partition_even_when_empty(spark, settings_with_model):
+    from colombia_impo.review.score import score_months
+
+    settings = settings_with_model
+    write_imports(spark, settings)
     write_threshold(spark, settings, -100.)
     assert score_months(spark, settings, [(2024, 10), (2024, 11)]) == 2
     write_threshold(spark, settings, 100.)
     assert update.score_month(spark, settings, 2024, 11) == 0
     remaining = spark.read.parquet(tables.table_uri(settings, tables.REVIEW_LIST)).select("month", "freight_usd")
     assert [tuple(r) for r in remaining.collect()] == [(10, 6.)]
+
+
+def test_scoring_rejects_a_month_that_was_never_ingested(spark, settings_with_model):
+    """December has no IMPORTS partition, so it must not get an empty, "scored" review partition."""
+    from colombia_impo.review.score import score_months
+
+    settings = settings_with_model
+    write_imports(spark, settings)
+    write_threshold(spark, settings, -100.)
+    with pytest.raises(ValueError, match=r"\(2024, 12\)"):
+        score_months(spark, settings, [(2024, 11), (2024, 12)])
+    assert not (Path(tables.table_uri(settings, tables.REVIEW_LIST)) / "year=2024").exists()
+
+
+def test_scored_month_without_listings_stays_in_review_summaries(spark, tmp_path, settings_with_model):
+    """November is scored but lists nothing: both summaries keep it as a zero row, so the
+    release check can tell it from a month that was never scored (here, every other month)."""
+    import duckdb
+    from colombia_impo.incremental import demo
+
+    settings = settings_with_model
+    write_imports(spark, settings)
+    write_threshold(spark, settings, -100.)
+    assert update.score_month(spark, settings, 2024, 10) == 1
+    write_threshold(spark, settings, 100.)
+    assert update.score_month(spark, settings, 2024, 11) == 0
+    summary = pd.read_csv(tmp_path / "summaries/review_summary_2024-11.csv")
+    assert summary[["year", "month", "listed"]].values.tolist() == [[2024, 11, 0]]
+    with duckdb.connect() as db:
+        published = demo.summarize_review_list(db, settings, 2024)
+    assert published[["month", "listed"]].values.tolist() == [[10, 1], [11, 0]]

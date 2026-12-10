@@ -24,10 +24,14 @@ if not individual:
         st.info("The repository has no published summary for this month.")
     else:
         st.metric("Listed declarations", f"{summary.listed.sum():,}")
-        st.dataframe(summary, hide_index=True, column_config={
-            "level": "Comparison level", "listed": "Listed declarations",
-            "freight_usd": st.column_config.NumberColumn("Total freight (USD)", format="%.2f"),
-        })
+        listed = summary[summary.listed > 0]
+        if listed.empty:
+            st.info("This month was scored, but no declaration exceeded its threshold.")
+        else:
+            st.dataframe(listed, hide_index=True, column_config={
+                "level": "Comparison level", "listed": "Listed declarations",
+                "freight_usd": st.column_config.NumberColumn("Total freight (USD)", format="%.2f"),
+            })
 else:
     mode = mode_col.text_input("Transport mode code (optional)").strip() or None
     st.caption("Excess is the log freight residual minus the comparable-group threshold. The largest excess appears first.")

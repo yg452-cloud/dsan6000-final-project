@@ -48,18 +48,26 @@ def read_registry(settings: Settings) -> pd.DataFrame:
     return pd.DataFrame(columns=[field.name for field in fields(RegistryEntry)])
 
 
-def latest_entry(registry: pd.DataFrame, source_uri: str, etag: str) -> pd.Series | None:
-    """Order attempts by start time, with the terminal event after its start event."""
-    rows = registry.loc[(registry.source_uri == source_uri) & (registry.etag == etag)]
+def latest_entry(registry: pd.DataFrame, year: int, month: int) -> pd.Series | None:
+    """Return the month's latest attempt, whichever source version it processed.
+
+    Attempts are ordered by start time, with the terminal event after its start event.
+    """
+    rows = registry.loc[(registry.year == year) & (registry.month == month)]
     if rows.empty:
         return None
     return rows.sort_values(["started_at", "finished_at"], kind="stable").iloc[-1]
 
 
-def is_processed(registry: pd.DataFrame, source_uri: str, etag: str) -> bool:
-    """True only when the latest attempt for this exact source version succeeded."""
-    latest = latest_entry(registry, source_uri, etag)
-    return latest is not None and latest.status == "success"
+def is_processed(registry: pd.DataFrame, year: int, month: int, source_uri: str, etag: str) -> bool:
+    """True only when the month's latest attempt succeeded on this exact source version.
+
+    The month's outputs come from its latest attempt, so an older success for the same version
+    no longer counts once another version has been processed since.
+    """
+    latest = latest_entry(registry, year, month)
+    return (latest is not None and latest.status == "success"
+            and (latest.source_uri, latest.etag) == (source_uri, etag))
 
 
 def append_entry(settings: Settings, entry: RegistryEntry) -> None:
