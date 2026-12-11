@@ -23,21 +23,21 @@ abstract: |
   converts the files into partitioned Parquet with quality flags and
   reconciles record counts and FOB totals with the source. Among 41.4 million
   eligible declarations, aggregate freight stayed near 4.5% of FOB from 2013
-  to 2019, peaked at 8.4% in 2022 and was 5.9% in 2024. A fixed 2019 basket
-  of tariff chapters and transport modes tracks the actual series closely, so
-  shifts in that mix explain little of the rise. Ridge-penalized linear models
-  trained on 2022 show that adding product, origin, dispatch country, mode,
-  entry point and month lowers log mean absolute error by 9.2% in 2023 and
-  9.7% in 2024, although land transport and the smallest shipments are
-  exceptions. Thresholds at the 99th percentile of 2023 residuals, set within
-  a fallback hierarchy of comparable groups, list 40,019 declarations from
-  2024, or 1.1% of the year, and the monthly share rose from 0.9% to 1.4%. An
-  Airflow workflow updates one source month, refreshes the benchmarks, scores
-  the month with the frozen model and publishes a verified release to a
-  Streamlit query application, and a repeated input skips all Spark work. The
-  results are descriptive and predictive. They are meant to help trade and
-  logistics analysts decide which declarations to examine, not to establish
-  causes or detect fraud.
+  to 2019, peaked at 8.4% in 2022 and was 5.9% in 2024. A fixed 2019 basket of
+  tariff chapters and transport modes tracks the actual series closely, so
+  shifts in that mix explain little of the rise, which was larger for maritime
+  than for air shipments. Ridge-penalized linear models trained on 2022 show
+  that adding product, origin, dispatch country, mode, entry point and month
+  lowers log mean absolute error by 9.2% in 2023 and 9.7% in 2024, although
+  land transport and the smallest shipments are exceptions. Thresholds at the
+  99th percentile of 2023 residuals, set within a fallback hierarchy of
+  comparable groups, list 40,019 declarations from 2024 (1.1%), and the
+  monthly share rose from 0.9% to 1.4%. An Airflow workflow updates one source
+  month, refreshes the benchmarks, scores the month with the frozen model and
+  publishes a verified release to a Streamlit query application; a repeated
+  input skips all Spark work. The results are descriptive and predictive,
+  meant to help trade and logistics analysts decide which declarations to
+  examine, not to establish causes or detect fraud.
 ---
 
 <!-- WRITING FRAMEWORK: Remove all owner labels, word targets, writing guidance,
@@ -57,10 +57,6 @@ This is a collaborative writing framework, not a submission-ready manuscript. Wo
 - Work on the shared branch. Synchronize before editing and commit only your assigned changes. If a push is rejected, synchronize and resolve conflicts; do not force-push.
 - **References require both an in-text Quarto citation (`@citation_key`) and a verified entry in `report/references.bib`. A bare URL is not a substitute for a bibliographic citation. Never invent sources.**
 - The main pipeline and the supplementary annual-group analysis of December 5 are separate executions. Integrate the supplementary outputs after PR #6 is merged, preserving input provenance and version information.
-:::
-
-::: {.callout-important title="Tianwei — Abstract and Citation Responsibilities"}
-**Write the abstract last, approximately 300 words.** Complete the YAML `abstract` field at the top of this file. Normally omit citations from the abstract. In Sections 7–8, cite relevant sources for Airflow, system design, and comparisons with prior research; add verified entries to `report/references.bib`.
 :::
 
 ## Introduction {#sec-intro}
@@ -466,8 +462,6 @@ In answer to RQ3, group-specific residual thresholds produce a review list of ab
 
 ## Workflow Orchestration and Query Application {#sec-system}
 
-**Owner: Tianwei · Length: 650–850 words**
-
 ```{python}
 #| include: false
 
@@ -735,8 +729,6 @@ and [page check](https://github.com/yg452-cloud/dsan6000-final-project/blob/bbc2
 
 ## Discussion {#sec-discussion}
 
-**Owner: Tianwei · Length: 450–600 words**
-
 ```{python}
 #| include: false
 
@@ -851,8 +843,6 @@ Consistency across tables would need a transactional table format
 scheduler, user authentication and a public endpoint.
 
 ## Conclusion {#sec-conclusion}
-
-**Owner: Tianwei · Length: 150–200 words**
 
 Freight burden on Colombian imports held near
 `{python} f"{burden.loc[2019]:.1f}"`% of FOB before 2020, peaked at
