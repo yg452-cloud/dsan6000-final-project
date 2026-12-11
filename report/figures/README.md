@@ -42,3 +42,33 @@ Each figure is available as PNG and SVG. Cite the local manuscript path, for
 example `figures/annual_groups_hs2.png`. Result tables and execution evidence
 remain under `results/annual_groups/` after PR #6 is merged. Do not copy raw
 data or complete result tables into the figure directory.
+
+
+## Chapter 3–4 figure selection
+
+The report uses unchanged EDA PNGs copied from `../../eda/figures/` into this directory:
+`fig1_freight_distribution.png`, `fig6_scale_relationship.png`, and
+`fig8_channel_support.png`. Identical renamed `ch34_01`–`ch34_03` copies were removed.
+
+Use `current_burden_trend.png` for the actual-versus-2019-fixed-basket comparison
+and the four `annual_groups_*.png` files above for annual group trajectories.
+The four `annual_groups_*` figures now use manuscript-oriented redraws: readable
+product/country/port labels and only the three major transport modes. Codes are
+retained alongside names. All eligible annual FOB remains the share denominator;
+sparse/absent burdens remain gaps. The data are unchanged. These redraws replace
+the previous figures at the same canonical paths, rather than adding another set.
+The committed PNG/SVG assets are ready for report rendering; exporting HTML/PDF
+does not regenerate figures or require the local figure-building script. The
+redraws use the verified annual-group result CSV from main commit
+`e181e8d7c7e2a92de3c2f2667ebdbd4afc572625`. Recomputing analysis results is a
+separate workflow from exporting the report.
+The overlapping `ch34_05`–`ch34_09` filenames were removed.
+
+`ch34_04_temporal_patterns.png` (with an SVG counterpart) is retained because
+it combines annual/monthly burden, freight per kilogram, and annual record
+medians. It was generated from `trend_annual.csv` and `trend_monthly.csv`
+retrieved from main commit `e181e8d7c7e2a92de3c2f2667ebdbd4afc572625`.
+Figures are descriptive and do not estimate causal effects.
+
+The EDA copies retain their original filenames. Report image links use `figures/...`
+so HTML, PDF, and GitHub Pages do not depend on files outside the report project.
