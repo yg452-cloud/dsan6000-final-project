@@ -1,3 +1,0 @@
-executor_id,host,tasks,failed_tasks,task_seconds,successful_tasks
-0,172.31.45.10,46,1,95.319,45
-1,172.31.39.132,40,0,107.791,40

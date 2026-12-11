@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.24">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Bo Zhu">
+<meta name="author" content="Jing Tan">
+<meta name="author" content="Yanmin Gui">
+<meta name="author" content="Tianwei Shi">
+
+<title>Colombian Import Freight Costs, 2012–2024: Temporal Patterns, Predictive Modeling, and Residual-Based Review</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dc55a5b9e770e841cd82e46aadbfb9b0.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-677dfb15eb828662f2b9eb45f35e1d23.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
+<style>
+/* Keep the exported article usable on narrow screens. */
+main a,
+main p code,
+main li code {
+  overflow-wrap: anywhere;
+}
+
+main figure,
+main .cell-output-display,
+main .quarto-figure {
+  max-width: 100%;
+}
+
+main img {
+  max-width: 100%;
+  height: auto;
+}
+
+main mjx-container[display="true"] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+main .quarto-float-tbl {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+main .math.display,
+main .math.display > mjx-container {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Captions are smaller than the 17px article body. */
+main figcaption,
+main .table-caption,
+main table caption {
+  font-size: 15px;
+}
+
+/* Three-line table style: outer rules plus the existing header rule. */
+main table {
+  border-top: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+}
+
+main .abstract p + p {
+  margin-top: 0.8em;
+}
+
+/* Traditional serif typography for the article and its headings. */
+body,
+#title-block-header,
+main,
+main h1,
+main h2,
+main h3,
+main h4,
+main h5,
+main h6 {
+  font-family: "Times New Roman", Times, serif;
+}
+
+/* Put the abstract label on its own centered line. */
+main .abstract .block-title {
+  display: block;
+  text-align: center;
+  margin-bottom: 0.6em;
+}
+</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<meta name="citation_title" content="Colombian Import Freight Costs, 2012–2024: Temporal Patterns, Predictive Modeling, and Residual-Based Review">
+<meta name="citation_abstract" content="Freight is part of the delivered cost of imports, and its size relative to
+cargo value depends on what is shipped, from where and by which mode. Using
+Colombian import declaration microdata for January 2012 through December
+2024 (156 monthly files, 41.5 million curated records), we ask how freight
+burden varied over time and across trade groups, how much logistics
+descriptors improve out-of-time prediction of declared freight beyond cargo
+value and weight, and whether residual thresholds for comparable
+declarations can prioritize records for manual review while recording the
+basis for each listing. A Spark pipeline on a three-node EC2 cluster
+converts the files into partitioned Parquet with quality flags and
+reconciles record counts and FOB totals with the source.
+
+Among 41.4 million eligible declarations, aggregate freight stayed near 4.5% of FOB from 2013
+to 2019, peaked at 8.4% in 2022 and was 5.9% in 2024. A fixed 2019 basket of
+tariff chapters and transport modes tracks the actual series closely, so
+the main temporal pattern persists under this composition adjustment. The
+rise was larger for maritime than for air shipments. Ridge-penalized linear models trained on 2022 show
+that adding product, origin, dispatch country, mode, entry point and month
+lowers log mean absolute error by 9.2% in 2023 and 9.7% in 2024, although
+land transport and the smallest shipments are exceptions. Thresholds at the
+99th percentile of 2023 residuals, set within a fallback hierarchy of
+comparable groups, list 40,019 declarations from 2024 (1.1%), and the
+monthly share rose from 0.9% to 1.4%. An Airflow workflow updates one source
+month, refreshes the benchmarks, scores the month with the frozen model and
+publishes a verified release to a Streamlit query application; a repeated
+input skips all Spark work. The results are descriptive and predictive,
+meant to help trade and logistics analysts decide which declarations to
+examine, not to establish causes or detect fraud.
+">
+<meta name="citation_author" content="Bo Zhu">
+<meta name="citation_author" content="Jing Tan">
+<meta name="citation_author" content="Yanmin Gui">
+<meta name="citation_author" content="Tianwei Shi">
+<meta name="citation_language" content="en">
+<meta name="citation_reference" content="citation_title=Trade disruptions along the global supply chain;,citation_author=Alejandro G. Graziano;,citation_author=Yuan Tian;,citation_publication_date=2023;,citation_cover_date=2023;,citation_year=2023;,citation_fulltext_html_url=https://citp.ac.uk/publications/trade-disruptions-along-the-global-supply-chain;,citation_technical_report_institution=Centre for Inclusive Trade Policy;,citation_technical_report_number=003;">
+<meta name="citation_reference" content="citation_title=Domestic effects of the pandemic-induced container freight disruption in a globalized world;,citation_author=José Pulido;,citation_publication_date=2024;,citation_cover_date=2024;,citation_year=2024;,citation_fulltext_html_url=https://repositorio.banrep.gov.co/handle/20.500.12134/11038;,citation_doi=10.32468/be.1288;,citation_technical_report_institution=Banco de la República;,citation_technical_report_number=1288;">
+<meta name="citation_reference" content="citation_title=Transportation costs and international trade in the second era of globalization;,citation_author=David Hummels;,citation_publication_date=2007;,citation_cover_date=2007;,citation_year=2007;,citation_issue=3;,citation_doi=10.1257/jep.21.3.131;,citation_volume=21;,citation_journal_title=Journal of Economic Perspectives;">
+<meta name="citation_reference" content="citation_title=Anomaly detection: A survey;,citation_author=Varun Chandola;,citation_author=Arindam Banerjee;,citation_author=Vipin Kumar;,citation_publication_date=2009;,citation_cover_date=2009;,citation_year=2009;,citation_issue=3;,citation_doi=10.1145/1541880.1541882;,citation_volume=41;,citation_journal_title=ACM Computing Surveys;">
+<meta name="citation_reference" content="citation_title=Estadísticas de importaciones (IMPO), 2012 a 2024;,citation_author=Departamento Administrativo Nacional de Estadística;,citation_publication_date=2025;,citation_cover_date=2025;,citation_year=2025;,citation_fulltext_html_url=https://microdatos.dane.gov.co/index.php/catalog/473;">
+<meta name="citation_reference" content="citation_title=Colombian customs microdata;,citation_author=Jeff Jacobs;,citation_publication_date=2026;,citation_cover_date=2026;,citation_year=2026;,citation_fulltext_html_url=https://jjacobs.me/dsan6000/final-project/colombia/index.html;">
+<meta name="citation_reference" content="citation_title=Spark standalone mode;,citation_author=Apache Software Foundation;,citation_publication_date=2025;,citation_cover_date=2025;,citation_year=2025;,citation_fulltext_html_url=https://spark.apache.org/docs/3.5.7/spark-standalone.html;">
+<meta name="citation_reference" content="citation_title=Parquet files;,citation_author=Apache Software Foundation;,citation_publication_date=2025;,citation_cover_date=2025;,citation_year=2025;,citation_fulltext_html_url=https://spark.apache.org/docs/3.5.7/sql-data-sources-parquet.html;">
+<meta name="citation_reference" content="citation_title=PySpark SQL function reference for percentile_approx;,citation_author=Apache Software Foundation;,citation_publication_date=2025;,citation_cover_date=2025;,citation_year=2025;,citation_fulltext_html_url=https://spark.apache.org/docs/3.5.7/api/python/reference/pyspark.sql/api/pyspark.sql.functions.percentile_approx.html;">
+<meta name="citation_reference" content="citation_title=Ridge regression: Biased estimation for nonorthogonal problems;,citation_author=Arthur E. Hoerl;,citation_author=Robert W. Kennard;,citation_publication_date=1970;,citation_cover_date=1970;,citation_year=1970;,citation_issue=1;,citation_doi=10.1080/00401706.1970.10488634;,citation_volume=12;,citation_journal_title=Technometrics;">
+<meta name="citation_reference" content="citation_title=Regularization and variable selection via the elastic net;,citation_author=Hui Zou;,citation_author=Trevor Hastie;,citation_publication_date=2005;,citation_cover_date=2005;,citation_year=2005;,citation_issue=2;,citation_doi=10.1111/j.1467-9868.2005.00503.x;,citation_volume=67;,citation_journal_title=Journal of the Royal Statistical Society Series B: Statistical Methodology;">
+<meta name="citation_reference" content="citation_title=Out-of-sample tests of forecasting accuracy: An analysis and review;,citation_author=Leonard J. Tashman;,citation_publication_date=2000;,citation_cover_date=2000;,citation_year=2000;,citation_issue=4;,citation_doi=10.1016/S0169-2070(00)00065-0;,citation_volume=16;,citation_journal_title=International Journal of Forecasting;">
+<meta name="citation_reference" content="citation_title=Another look at measures of forecast accuracy;,citation_author=Rob J. Hyndman;,citation_author=Anne B. Koehler;,citation_publication_date=2006;,citation_cover_date=2006;,citation_year=2006;,citation_issue=4;,citation_doi=10.1016/j.ijforecast.2006.03.001;,citation_volume=22;,citation_journal_title=International Journal of Forecasting;">
+<meta name="citation_reference" content="citation_title=Sample quantiles in statistical packages;,citation_author=Rob J. Hyndman;,citation_author=Yanan Fan;,citation_publication_date=1996;,citation_cover_date=1996;,citation_year=1996;,citation_issue=4;,citation_doi=10.1080/00031305.1996.10473566;,citation_volume=50;,citation_journal_title=The American Statistician;">
+<meta name="citation_reference" content="citation_title=Classification and regression;,citation_author=Apache Software Foundation;,citation_publication_date=2025;,citation_cover_date=2025;,citation_year=2025;,citation_fulltext_html_url=https://spark.apache.org/docs/3.5.7/ml-classification-regression.html;">
+<meta name="citation_reference" content="citation_title=Extracting, transforming and selecting features;,citation_author=Apache Software Foundation;,citation_publication_date=2025;,citation_cover_date=2025;,citation_year=2025;,citation_fulltext_html_url=https://spark.apache.org/docs/3.5.7/ml-features.html;">
+<meta name="citation_reference" content="citation_title=DAGs;,citation_author=Apache Software Foundation;,citation_publication_date=2025;,citation_cover_date=2025;,citation_year=2025;,citation_fulltext_html_url=https://airflow.apache.org/docs/apache-airflow/2.11.0/core-concepts/dags.html;">
+<meta name="citation_reference" content="citation_title=PythonOperator;,citation_author=Apache Software Foundation;,citation_publication_date=2025;,citation_cover_date=2025;,citation_year=2025;,citation_fulltext_html_url=https://airflow.apache.org/docs/apache-airflow/2.11.0/howto/operator/python.html;">
+<meta name="citation_reference" content="citation_title=Spark configuration;,citation_author=Apache Software Foundation;,citation_publication_date=2025;,citation_cover_date=2025;,citation_year=2025;,citation_fulltext_html_url=https://spark.apache.org/docs/3.5.7/configuration.html;">
+<meta name="citation_reference" content="citation_title=What is Amazon S3?;,citation_author=Amazon Web Services;,citation_publication_date=2026;,citation_cover_date=2026;,citation_year=2026;,citation_fulltext_html_url=https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html#ConsistencyModel;">
+<meta name="citation_reference" content="citation_title=Object;,citation_author=Amazon Web Services;,citation_publication_date=2026;,citation_cover_date=2026;,citation_year=2026;,citation_fulltext_html_url=https://docs.aws.amazon.com/AmazonS3/latest/API/API_Object.html;">
+<meta name="citation_reference" content="citation_title=Creating multipage apps using the pages/ directory;,citation_author=Streamlit;,citation_publication_date=2026;,citation_cover_date=2026;,citation_year=2026;,citation_fulltext_html_url=https://docs.streamlit.io/develop/concepts/multipage-apps/pages-directory;">
+<meta name="citation_reference" content="citation_title=St.cache_data;,citation_author=Streamlit;,citation_publication_date=2026;,citation_cover_date=2026;,citation_year=2026;,citation_fulltext_html_url=https://docs.streamlit.io/develop/api-reference/caching-and-state/st.cache_data;">
+<meta name="citation_reference" content="citation_title=DuckDB: An embeddable analytical database;,citation_author=Mark Raasveldt;,citation_author=Hannes Mühleisen;,citation_publication_date=2019;,citation_cover_date=2019;,citation_year=2019;,citation_doi=10.1145/3299869.3320212;,citation_conference_title=Proceedings of the 2019 international conference on management of data;,citation_conference=Association for Computing Machinery;,citation_series_title=SIGMOD ’19;">
+<meta name="citation_reference" content="citation_title=Hive partitioning;,citation_author=DuckDB;,citation_publication_date=2026;,citation_cover_date=2026;,citation_year=2026;,citation_fulltext_html_url=https://duckdb.org/docs/2.0/data/partitioning/hive_partitioning.html;">
+<meta name="citation_reference" content="citation_title=Delta Lake: High-performance ACID table storage over cloud object stores;,citation_author=Michael Armbrust;,citation_author=Tathagata Das;,citation_author=Liwen Sun;,citation_author=Burak Yavuz;,citation_author=Shixiong Zhu;,citation_author=Mukul Murthy;,citation_author=Joseph Torres;,citation_author=Herman Hovell;,citation_author=Adrian Ionescu;,citation_author=Alicja Łuszczak;,citation_author=Michał Świtakowski;,citation_author=Michał Szafrański;,citation_author=Xiao Li;,citation_author=Takuya Ueshin;,citation_author=Mostafa Mokhtar;,citation_author=Peter Boncz;,citation_author=Ali Ghodsi;,citation_author=Sameer Paranjpye;,citation_author=Pieter Senster;,citation_author=Reynold Xin;,citation_author=Matei Zaharia;,citation_publication_date=2020;,citation_cover_date=2020;,citation_year=2020;,citation_issue=12;,citation_doi=10.14778/3415478.3415560;,citation_volume=13;,citation_journal_title=Proceedings of the VLDB Endowment;">
+<meta name="citation_reference" content="citation_title=Trade costs;,citation_author=James E. Anderson;,citation_author=Eric Wincoop;,citation_publication_date=2004;,citation_cover_date=2004;,citation_year=2004;,citation_fulltext_html_url=https://www.aeaweb.org/articles?id=10.1257/0022051042177649;,citation_issue=3;,citation_doi=10.1257/0022051042177649;,citation_volume=42;,citation_journal_title=Journal of Economic Literature;">
+<meta name="citation_reference" content="citation_title=Estadisticas de importaciones: IMPO 2012 a 2024, pais origen (PAISGEN);,citation_author=Departamento Administrativo Nacional de Estadistica;,citation_fulltext_html_url=https://microdatos.dane.gov.co/index.php/catalog/473/variable/F10/V428?name=PAISGEN;">
+<meta name="citation_reference" content="citation_title=Estadisticas de importaciones: IMPO 2012 a 2024, codigo via de transporte (VIATRANS);,citation_author=Departamento Administrativo Nacional de Estadistica;,citation_fulltext_html_url=https://microdatos.dane.gov.co/index.php/catalog/473/variable/F10/V390?name=VIATRANS;">
+<meta name="citation_reference" content="citation_title=HS nomenclature 2022 edition;,citation_author=World Customs Organization;,citation_publication_date=2022;,citation_cover_date=2022;,citation_year=2022;,citation_fulltext_html_url=https://www.wcoomd.org/en/topics/nomenclature/instrument-and-tools/hs-nomenclature-2022-edition/hs-nomenclature-2022-edition.aspx;">
+</head>
+
+<body class="quarto-light">
+
+<header id="title-block-header" class="quarto-title-block default toc-left page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Colombian Import Freight Costs, 2012–2024: Temporal Patterns, Predictive Modeling, and Residual-Based Review</h1>
+          </div>
+
+    
+    <div class="quarto-title-meta-container">
+      <div class="quarto-title-meta-column-start">
+            <div class="quarto-title-meta-author">
+          <div class="quarto-title-meta-heading">Authors</div>
+          <div class="quarto-title-meta-heading">Affiliation</div>
+          
+                <div class="quarto-title-meta-contents">
+            <p class="author">Bo Zhu </p>
+          </div>
+                <div class="quarto-title-meta-contents">
+                    <p class="affiliation">
+                        Georgetown University
+                      </p>
+                  </div>
+                      <div class="quarto-title-meta-contents">
+            <p class="author">Jing Tan </p>
+          </div>
+                <div class="quarto-title-meta-contents">
+                    <p class="affiliation">
+                        Georgetown University
+                      </p>
+                  </div>
+                      <div class="quarto-title-meta-contents">
+            <p class="author">Yanmin Gui </p>
+          </div>
+                <div class="quarto-title-meta-contents">
+                    <p class="affiliation">
+                        Georgetown University
+                      </p>
+                  </div>
+                      <div class="quarto-title-meta-contents">
+            <p class="author">Tianwei Shi </p>
+          </div>
+                <div class="quarto-title-meta-contents">
+                    <p class="affiliation">
+                        Georgetown University
+                      </p>
+                  </div>
+                    </div>
+        
+        <div class="quarto-title-meta">
+
+                      
+          
+                
+              </div>
+      </div>
+      <div class="quarto-title-meta-column-end quarto-other-formats-target">
+      <div class="quarto-alternate-formats"><div class="quarto-title-meta-heading">Other Formats</div><div class="quarto-title-meta-contents"><p><a href="index.pdf"><i class="bi bi-file-pdf"></i>Typst</a></p></div></div></div>
+    </div>
+
+    <div>
+      <div class="abstract">
+        <div class="block-title">Abstract</div>
+        <p>Freight is part of the delivered cost of imports, and its size relative to cargo value depends on what is shipped, from where and by which mode. Using Colombian import declaration microdata for January 2012 through December 2024 (156 monthly files, 41.5 million curated records), we ask how freight burden varied over time and across trade groups, how much logistics descriptors improve out-of-time prediction of declared freight beyond cargo value and weight, and whether residual thresholds for comparable declarations can prioritize records for manual review while recording the basis for each listing. A Spark pipeline on a three-node EC2 cluster converts the files into partitioned Parquet with quality flags and reconciles record counts and FOB totals with the source.</p>
+        <p>Among 41.4 million eligible declarations, aggregate freight stayed near 4.5% of FOB from 2013 to 2019, peaked at 8.4% in 2022 and was 5.9% in 2024. A fixed 2019 basket of tariff chapters and transport modes tracks the actual series closely, so the main temporal pattern persists under this composition adjustment. The rise was larger for maritime than for air shipments. Ridge-penalized linear models trained on 2022 show that adding product, origin, dispatch country, mode, entry point and month lowers log mean absolute error by 9.2% in 2023 and 9.7% in 2024, although land transport and the smallest shipments are exceptions. Thresholds at the 99th percentile of 2023 residuals, set within a fallback hierarchy of comparable groups, list 40,019 declarations from 2024 (1.1%), and the monthly share rose from 0.9% to 1.4%. An Airflow workflow updates one source month, refreshes the benchmarks, scores the month with the frozen model and publishes a verified release to a Streamlit query application; a repeated input skips all Spark work. The results are descriptive and predictive, meant to help trade and logistics analysts decide which declarations to examine, not to establish causes or detect fraud.</p>
+      </div>
+    </div>
+
+
+    <div class="quarto-other-links-text-target">
+    </div>  </div>
+</header><div id="quarto-content" class="page-columns page-rows-contents page-layout-article toc-left">
+<div id="quarto-sidebar-toc-left" class="sidebar toc-left">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#sec-intro" id="toc-sec-intro" class="nav-link active" data-scroll-target="#sec-intro"><span class="header-section-number">1</span> Introduction</a>
+  <ul class="collapse">
+  <li><a href="#research-context-and-motivation" id="toc-research-context-and-motivation" class="nav-link" data-scroll-target="#research-context-and-motivation"><span class="header-section-number">1.1</span> Research Context and Motivation</a></li>
+  <li><a href="#related-literature-and-research-positioning" id="toc-related-literature-and-research-positioning" class="nav-link" data-scroll-target="#related-literature-and-research-positioning"><span class="header-section-number">1.2</span> Related Literature and Research Positioning</a></li>
+  <li><a href="#research-questions-and-contributions" id="toc-research-questions-and-contributions" class="nav-link" data-scroll-target="#research-questions-and-contributions"><span class="header-section-number">1.3</span> Research Questions and Contributions</a></li>
+  </ul></li>
+  <li><a href="#sec-data" id="toc-sec-data" class="nav-link" data-scroll-target="#sec-data"><span class="header-section-number">2</span> Data and Computational Methods</a>
+  <ul class="collapse">
+  <li><a href="#data-source-and-study-coverage" id="toc-data-source-and-study-coverage" class="nav-link" data-scroll-target="#data-source-and-study-coverage"><span class="header-section-number">2.1</span> Data Source and Study Coverage</a></li>
+  <li><a href="#data-quality-reconciliation-and-sample-definition" id="toc-data-quality-reconciliation-and-sample-definition" class="nav-link" data-scroll-target="#data-quality-reconciliation-and-sample-definition"><span class="header-section-number">2.2</span> Data Quality, Reconciliation, and Sample Definition</a></li>
+  <li><a href="#sec-measures" id="toc-sec-measures" class="nav-link" data-scroll-target="#sec-measures"><span class="header-section-number">2.3</span> Analytical Measures</a></li>
+  <li><a href="#distributed-execution" id="toc-distributed-execution" class="nav-link" data-scroll-target="#distributed-execution"><span class="header-section-number">2.4</span> Distributed Execution</a></li>
+  <li><a href="#partitioned-storage-and-query-performance" id="toc-partitioned-storage-and-query-performance" class="nav-link" data-scroll-target="#partitioned-storage-and-query-performance"><span class="header-section-number">2.5</span> Partitioned Storage and Query Performance</a></li>
+  </ul></li>
+  <li><a href="#sec-eda" id="toc-sec-eda" class="nav-link" data-scroll-target="#sec-eda"><span class="header-section-number">3</span> Exploratory Data Analysis</a>
+  <ul class="collapse">
+  <li><a href="#freight-distribution" id="toc-freight-distribution" class="nav-link" data-scroll-target="#freight-distribution"><span class="header-section-number">3.1</span> Freight Distribution</a></li>
+  <li><a href="#freight-cargo-value-and-weight" id="toc-freight-cargo-value-and-weight" class="nav-link" data-scroll-target="#freight-cargo-value-and-weight"><span class="header-section-number">3.2</span> Freight, Cargo Value, and Weight</a></li>
+  <li><a href="#trade-channel-support-and-analytical-implications" id="toc-trade-channel-support-and-analytical-implications" class="nav-link" data-scroll-target="#trade-channel-support-and-analytical-implications"><span class="header-section-number">3.3</span> Trade-Channel Support and Analytical Implications</a></li>
+  </ul></li>
+  <li><a href="#sec-benchmark" id="toc-sec-benchmark" class="nav-link" data-scroll-target="#sec-benchmark"><span class="header-section-number">4</span> Temporal and Cross-Group Variation in Freight Burden</a>
+  <ul class="collapse">
+  <li><a href="#comparison-design" id="toc-comparison-design" class="nav-link" data-scroll-target="#comparison-design"><span class="header-section-number">4.1</span> Comparison Design</a></li>
+  <li><a href="#long-term-trends-in-freight-burden" id="toc-long-term-trends-in-freight-burden" class="nav-link" data-scroll-target="#long-term-trends-in-freight-burden"><span class="header-section-number">4.2</span> Long-Term Trends in Freight Burden</a></li>
+  <li><a href="#composition-adjustment-using-a-fixed-basket" id="toc-composition-adjustment-using-a-fixed-basket" class="nav-link" data-scroll-target="#composition-adjustment-using-a-fixed-basket"><span class="header-section-number">4.3</span> Composition Adjustment Using a Fixed Basket</a></li>
+  <li><a href="#annual-trajectories-by-product-and-country-of-origin" id="toc-annual-trajectories-by-product-and-country-of-origin" class="nav-link" data-scroll-target="#annual-trajectories-by-product-and-country-of-origin"><span class="header-section-number">4.4</span> Annual Trajectories by Product and Country of Origin</a></li>
+  <li><a href="#annual-trajectories-by-transport-mode-and-entry-point" id="toc-annual-trajectories-by-transport-mode-and-entry-point" class="nav-link" data-scroll-target="#annual-trajectories-by-transport-mode-and-entry-point"><span class="header-section-number">4.5</span> Annual Trajectories by Transport Mode and Entry Point</a></li>
+  </ul></li>
+  <li><a href="#sec-model" id="toc-sec-model" class="nav-link" data-scroll-target="#sec-model"><span class="header-section-number">5</span> Out-of-Time Prediction of Freight Costs</a>
+  <ul class="collapse">
+  <li><a href="#model-specification-and-temporal-evaluation" id="toc-model-specification-and-temporal-evaluation" class="nav-link" data-scroll-target="#model-specification-and-temporal-evaluation"><span class="header-section-number">5.1</span> Model Specification and Temporal Evaluation</a></li>
+  <li><a href="#aggregate-predictive-performance" id="toc-aggregate-predictive-performance" class="nav-link" data-scroll-target="#aggregate-predictive-performance"><span class="header-section-number">5.2</span> Aggregate Predictive Performance</a></li>
+  <li><a href="#heterogeneity-and-interpretation-of-predictive-performance" id="toc-heterogeneity-and-interpretation-of-predictive-performance" class="nav-link" data-scroll-target="#heterogeneity-and-interpretation-of-predictive-performance"><span class="header-section-number">5.3</span> Heterogeneity and Interpretation of Predictive Performance</a></li>
+  </ul></li>
+  <li><a href="#sec-review" id="toc-sec-review" class="nav-link" data-scroll-target="#sec-review"><span class="header-section-number">6</span> Residual-Based Prioritization for Manual Review</a>
+  <ul class="collapse">
+  <li><a href="#residual-calibration-and-comparable-group-hierarchy" id="toc-residual-calibration-and-comparable-group-hierarchy" class="nav-link" data-scroll-target="#residual-calibration-and-comparable-group-hierarchy"><span class="header-section-number">6.1</span> Residual Calibration and Comparable-Group Hierarchy</a></li>
+  <li><a href="#review-outcomes-and-interpretation" id="toc-review-outcomes-and-interpretation" class="nav-link" data-scroll-target="#review-outcomes-and-interpretation"><span class="header-section-number">6.2</span> Review Outcomes and Interpretation</a></li>
+  </ul></li>
+  <li><a href="#sec-system" id="toc-sec-system" class="nav-link" data-scroll-target="#sec-system"><span class="header-section-number">7</span> Workflow Orchestration and Query Application</a>
+  <ul class="collapse">
+  <li><a href="#monthly-updates-and-processing-registry" id="toc-monthly-updates-and-processing-registry" class="nav-link" data-scroll-target="#monthly-updates-and-processing-registry"><span class="header-section-number">7.1</span> Monthly Updates and Processing Registry</a></li>
+  <li><a href="#orchestration-and-execution-verification" id="toc-orchestration-and-execution-verification" class="nav-link" data-scroll-target="#orchestration-and-execution-verification"><span class="header-section-number">7.2</span> Orchestration and Execution Verification</a></li>
+  <li><a href="#interactive-query-interface" id="toc-interactive-query-interface" class="nav-link" data-scroll-target="#interactive-query-interface"><span class="header-section-number">7.3</span> Interactive Query Interface</a></li>
+  </ul></li>
+  <li><a href="#sec-discussion" id="toc-sec-discussion" class="nav-link" data-scroll-target="#sec-discussion"><span class="header-section-number">8</span> Discussion</a>
+  <ul class="collapse">
+  <li><a href="#integrated-findings-and-research-implications" id="toc-integrated-findings-and-research-implications" class="nav-link" data-scroll-target="#integrated-findings-and-research-implications"><span class="header-section-number">8.1</span> Integrated Findings and Research Implications</a></li>
+  <li><a href="#limitations-and-future-directions" id="toc-limitations-and-future-directions" class="nav-link" data-scroll-target="#limitations-and-future-directions"><span class="header-section-number">8.2</span> Limitations and Future Directions</a></li>
+  </ul></li>
+  <li><a href="#sec-conclusion" id="toc-sec-conclusion" class="nav-link" data-scroll-target="#sec-conclusion"><span class="header-section-number">9</span> Conclusion</a></li>
+  <li><a href="#sec-repro" id="toc-sec-repro" class="nav-link" data-scroll-target="#sec-repro">Code Availability and Reproducibility</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+</nav>
+</div>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+</div>
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+  
+
+
+<section id="sec-intro" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="sec-intro"><span class="header-section-number">1</span> Introduction</h2>
+<section id="research-context-and-motivation" class="level3" data-number="1.1">
+<h3 data-number="1.1" class="anchored" data-anchor-id="research-context-and-motivation"><span class="header-section-number">1.1</span> Research Context and Motivation</h3>
+<p>Freight is part of the delivered cost of imports. Its importance depends on the goods being moved and how they travel. Hummels documents different long-run patterns in air and ocean shipping costs, illustrating why a single average can hide meaningful differences across modes <span class="citation" data-cites="hummels2007transportation">(<a href="#ref-hummels2007transportation" role="doc-biblioref">Hummels 2007</a>)</span>. Even the same dollar charge has different implications across declarations. It absorbs a larger share of cargo value when the goods are worth less and represents a higher cost per kilogram when the cargo is lighter. Product, origin, transport mode and point of entry give additional context for deciding which records can be compared.</p>
+<p>Colombia’s import microdata link reported freight with cargo value, weight and the circumstances of each declaration <span class="citation" data-cites="dane2025impo">(<a href="#ref-dane2025impo" role="doc-biblioref">Departamento Administrativo Nacional de Estadística 2025</a>)</span>. The study covers 2012 through 2024, spanning several years before the pandemic-era disruption, the disruption itself and the subsequent adjustment in freight rates <span class="citation" data-cites="pulidopescador2024domestic">(<a href="#ref-pulidopescador2024domestic" role="doc-biblioref">Pulido 2024</a>)</span>. This coverage lets us compare periods and trade groups on a common basis. It also lets us test whether a model fitted to earlier declarations predicts freight on later records, when both shipping conditions and the composition of imports may have changed.</p>
+</section>
+<section id="related-literature-and-research-positioning" class="level3" data-number="1.2">
+<h3 data-number="1.2" class="anchored" data-anchor-id="related-literature-and-research-positioning"><span class="header-section-number">1.2</span> Related Literature and Research Positioning</h3>
+<p>Graziano and Tian use Colombian product-level import data and local mobility measures to study disruptions at exporting cities, ports and importing cities. They find that import quantities fell at the onset of the pandemic and that higher shipping costs and foreign export prices contributed to the later recovery in import values <span class="citation" data-cites="graziano2023trade">(<a href="#ref-graziano2023trade" role="doc-biblioref">Graziano and Tian 2023</a>)</span>. Pulido uses a quantitative trade model to estimate how the 2020 to 2023 disruption in container freight rates affected Colombian welfare through domestic and international trade links <span class="citation" data-cites="pulidopescador2024domestic">(<a href="#ref-pulidopescador2024domestic" role="doc-biblioref">Pulido 2024</a>)</span>. These studies motivate tracking freight alongside cargo value and physical weight, and examining how the relationship varies by where and how goods enter Colombia.</p>
+<p>We study descriptive burdens and prediction at the declaration level. For review, we follow the idea of contextual anomalies, which are judged relative to observations with relevant shared characteristics <span class="citation" data-cites="chandola2009anomaly">(<a href="#ref-chandola2009anomaly" role="doc-biblioref">Chandola, Banerjee, and Kumar 2009</a>)</span>. We estimate expected freight from declared cargo and logistics features, then compare positive prediction residuals with thresholds from supported groups. The selected comparison group and its calibration sample size give a reviewer an explanation for each listing and a basis for investigating the charge.</p>
+</section>
+<section id="research-questions-and-contributions" class="level3" data-number="1.3">
+<h3 data-number="1.3" class="anchored" data-anchor-id="research-questions-and-contributions"><span class="header-section-number">1.3</span> Research Questions and Contributions</h3>
+<ol type="1">
+<li><strong>RQ1.</strong> How does freight burden vary over time and across products, origins, transport modes and entry points?</li>
+<li><strong>RQ2.</strong> How much does adding logistics features improve prediction on later declarations beyond a baseline using cargo value and weight?</li>
+<li><strong>RQ3.</strong> How can residual thresholds for comparable declarations prioritize cases for manual review and record the basis for each listing?</li>
+</ol>
+<p>The empirical contribution is a set of comparable freight benchmarks, a forward-in-time comparison of the two models and a review list with explicit thresholds and group support. The engineering contribution is an executed workflow that preserves the link to each source file. The saved reconciliation and Spark logs document how the study data were prepared, and the tested monthly update shows how the workflow processes a source month and refreshes the outputs used by the query application.</p>
+</section>
+</section>
+<section id="sec-data" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="sec-data"><span class="header-section-number">2</span> Data and Computational Methods</h2>
+<section id="data-source-and-study-coverage" class="level3" data-number="2.1">
+<h3 data-number="2.1" class="anchored" data-anchor-id="data-source-and-study-coverage"><span class="header-section-number">2.1</span> Data Source and Study Coverage</h3>
+<p>The input is the DSAN 6000 course S3 copy of the Colombian import microdata published by the Departamento Administrativo Nacional de Estadística (DANE). DANE compiles the statistics from import declarations supplied by Colombia’s tax and customs authority, DIAN <span class="citation" data-cites="dane2025impo jacobs2026colombia">(<a href="#ref-dane2025impo" role="doc-biblioref">Departamento Administrativo Nacional de Estadística 2025</a>; <a href="#ref-jacobs2026colombia" role="doc-biblioref">Jacobs 2026</a>)</span>. The study manifest covers January 2012 through December 2024 with one CSV for each of 156 source months and 9.86 GB in total. It records the object key, size, last-modified time and ETag. The ingest keeps the source URI on each row, so a record can be traced back to its input file. <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/impo_manifest.csv">Source manifest</a>.</p>
+<p>One row represents a record in the import declaration data. A physical shipment can span several records. The analysis uses declared freight and free-on-board (FOB) value in US dollars, net weight in kilograms, the two-digit tariff chapter (HS2), country of origin and country of dispatch, mode of transport and entry point. The source folder gives the year and month for file tracking and storage. For time-based analysis we parse the record’s <code>FECH</code> field, which DANE defines as the processing date and the course files supply as <code>YYMM</code>. <a href="https://microdatos.dane.gov.co/index.php/catalog/473/variable/F10/V384?name=FECH">DANE field definition</a> and <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/docs/DATA_DICTIONARY.md">project data dictionary</a>.</p>
+</section>
+<section id="data-quality-reconciliation-and-sample-definition" class="level3" data-number="2.2">
+<h3 data-number="2.2" class="anchored" data-anchor-id="data-quality-reconciliation-and-sample-definition"><span class="header-section-number">2.2</span> Data Quality, Reconciliation, and Sample Definition</h3>
+<p>Spark reads each file using the detected header and delimiter. The parser normalizes decimal commas, converts missing-value sentinels and unparseable numeric values to null, and recovers HS2 by restoring leading zeros to tariff codes before taking their first two digits. It retains well-formed records with flags for three conditions. A required measurement (freight, FOB or weight) can be missing or nonpositive, the processing month can be missing or outside the range of 1 to 12, and reported freight can be at or below the USD 0.04 placeholder cutoff. The flags can overlap.</p>
+<p>For reconciliation, a permissive read applies the same numeric conversion to the CSVs and identifies the malformed records excluded during ingest. The audit compares counts and FOB totals by source month. The original totals agree in 155 of 156 months within the FOB tolerance. May 2022 contains five malformed records with USD 157,622 in parsed FOB. After accounting for these records, the curated data match the well-formed record count exactly and the FOB total within a relative tolerance of <span class="math inline">\(10^{-9}\)</span> in all 156 months. <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/reconciliation.csv">Monthly reconciliation</a>.</p>
+<p>The shared <code>eligible()</code> filter requires a processing year between 2012 and 2024, a processing month between 1 and 12, and strictly positive freight, FOB and net weight. A positive freight amount at or below USD 0.04 can still qualify, and records with missing categorical fields can qualify as well. The freight summaries therefore describe the positive-value sample in <a href="#tbl-declarations" class="quarto-xref">Table&nbsp;1</a> and can reflect small reported charges flagged as possible placeholders. About 99.66% of curated records meet the sample definition. <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/common/sample.py">Eligibility code</a> and <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/quality_by_month.csv">monthly quality counts</a>.</p>
+<div id="tbl-declarations" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-declarations-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Declaration counts and quality flags in the main pipeline run.
+</figcaption>
+<div aria-describedby="tbl-declarations-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Stage or quality flag</th>
+<th style="text-align: right;">Records</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Raw records</td>
+<td style="text-align: right;">41,520,208</td>
+</tr>
+<tr class="even">
+<td>Curated records</td>
+<td style="text-align: right;">41,520,203</td>
+</tr>
+<tr class="odd">
+<td>Eligible records</td>
+<td style="text-align: right;">41,380,303</td>
+</tr>
+<tr class="even">
+<td>Missing or nonpositive measurement</td>
+<td style="text-align: right;">139,899</td>
+</tr>
+<tr class="odd">
+<td>Invalid processing month</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr class="even">
+<td>Freight at or below USD 0.04</td>
+<td style="text-align: right;">451,931</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="sec-measures" class="level3" data-number="2.3">
+<h3 data-number="2.3" class="anchored" data-anchor-id="sec-measures"><span class="header-section-number">2.3</span> Analytical Measures</h3>
+<p>The benchmarks use three measures for the eligible records in each period or comparison group. Monthly and annual summaries use the processing month and year derived from <code>FECH</code>.</p>
+<ul>
+<li><strong>Aggregate freight burden</strong> is total freight divided by total FOB, reported as a percentage. It equals the mean of the record-level freight-to-FOB ratios weighted by each record’s share of total FOB. It measures freight per dollar of imported goods across the group.</li>
+<li><strong>Freight per kilogram</strong> is total freight divided by total net weight and is reported in USD/kg. Each record’s freight per kilogram contributes in proportion to its share of the group’s weight.</li>
+<li><strong>Median record burden</strong> is the approximate median of the individual freight-to-FOB ratios, reported as a percentage. Each declaration enters the distribution once, which makes the median a measure of the typical record. Spark’s <code>percentile_approx</code> uses a quantile of 0.5 and an accuracy parameter of 10,000 <span class="citation" data-cites="spark2025percentile">(<a href="#ref-spark2025percentile" role="doc-biblioref">Apache Software Foundation 2025e</a>)</span>.</li>
+</ul>
+<p>The ratio of sums describes the burden across the value or mass of a group’s trade. By giving each declaration equal weight, the record median can move differently when high-value cargo accounts for a large share of the group’s FOB. <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/benchmark/metrics.py">Metric definitions in code</a>.</p>
+</section>
+<section id="distributed-execution" class="level3" data-number="2.4">
+<h3 data-number="2.4" class="anchored" data-anchor-id="distributed-execution"><span class="header-section-number">2.4</span> Distributed Execution</h3>
+<p>The main pipeline ran on an EC2 standalone cluster with one Spark master and two workers, using Spark 3.5.7 and Java 17. Each worker offered two cores and a 4 GiB allocation. Each application used one executor per worker with two cores and a 3 GiB heap. The master manages the cluster resources and the executors run tasks from the application <span class="citation" data-cites="spark2025standalone">(<a href="#ref-spark2025standalone" role="doc-biblioref">Apache Software Foundation 2025h</a>)</span>. During ingest those tasks scan and normalize the source files and write the Parquet partitions. Subsequent applications read the partitions for benchmarks, model training and review scoring.</p>
+<p>Both ingest executors completed work, as shown in <a href="#tbl-ingest-executors" class="quarto-xref">Table&nbsp;2</a>. A task attempt is a logged execution of a task, and a retry creates another attempt. The integrated run on November 29 and 30 records successful work on both workers across the benchmark, modeling, review and monthly update applications. The December 5 annual-group analysis has its own execution record. <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/executor_evidence.csv">Ingest evidence</a>, <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/incremental/full_pipeline_run.json">pipeline audit</a> and <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/docs/ANNUAL_GROUPS.md">annual-group provenance</a>.</p>
+<div id="tbl-ingest-executors" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-ingest-executors-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: Spark task attempts recorded for the two ingest executors.
+</figcaption>
+<div aria-describedby="tbl-ingest-executors-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Executor</th>
+<th style="text-align: right;">Attempts</th>
+<th style="text-align: right;">Successful</th>
+<th style="text-align: right;">Unsuccessful</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td style="text-align: right;">332</td>
+<td style="text-align: right;">331</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>1</td>
+<td style="text-align: right;">332</td>
+<td style="text-align: right;">331</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="partitioned-storage-and-query-performance" class="level3" data-number="2.5">
+<h3 data-number="2.5" class="anchored" data-anchor-id="partitioned-storage-and-query-performance"><span class="header-section-number">2.5</span> Partitioned Storage and Query Performance</h3>
+<p>The pipeline writes Zstandard-compressed Parquet partitioned by source year and month. This layout gives the monthly update a unit of replacement and lets queries filter on the relevant partitions. Parquet stores column data together, so Spark can read the required columns for an aggregation <span class="citation" data-cites="spark2025parquet">(<a href="#ref-spark2025parquet" role="doc-biblioref">Apache Software Foundation 2025d</a>)</span>. The full curated history occupies about 485 MB in the run audit. That storage total reflects the selected columns, parsed data types and compression. <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/full_clean_run.json">Clean-run audit</a>.</p>
+<p>The freight-burden benchmark uses the source-year partition key, declared freight and FOB to calculate one ratio for the January, February and March 2024 source files. Spark uses the same aggregation for the CSV and Parquet inputs, and the benchmark checks that the returned ratios agree within its numerical tolerance. <a href="#tbl-storage-comparison" class="quarto-xref">Table&nbsp;3</a> reports elapsed time from query execution through collection of the result, after Spark constructs the input DataFrames. Executor input bytes measure reads recorded in Spark’s task metrics. Driver-side file listing and header reads sit outside that byte count.</p>
+<p>Parquet cut observed query time from 18.92 to 2.53 seconds and read roughly one thirtieth as many input bytes. The result describes this aggregation on three source months and an already materialized Parquet dataset. Measuring the cost of a full refresh would also require timing the conversion and write. <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/storage_benchmark.csv">Benchmark results</a> and <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/pipeline/storage_benchmark.py">query implementation</a>.</p>
+<div id="tbl-storage-comparison" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-storage-comparison-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3: CSV and Parquet query measurements for the January through March 2024 source months.
+</figcaption>
+<div aria-describedby="tbl-storage-comparison-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Format</th>
+<th style="text-align: right;">Query seconds</th>
+<th style="text-align: right;">Executor input bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CSV</td>
+<td style="text-align: right;">18.92</td>
+<td style="text-align: right;">163,997,164</td>
+</tr>
+<tr class="even">
+<td>Parquet</td>
+<td style="text-align: right;">2.53</td>
+<td style="text-align: right;">5,574,730</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+</section>
+<section id="sec-eda" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="sec-eda"><span class="header-section-number">3</span> Exploratory Data Analysis</h2>
+<section id="freight-distribution" class="level3" data-number="3.1">
+<h3 data-number="3.1" class="anchored" data-anchor-id="freight-distribution"><span class="header-section-number">3.1</span> Freight Distribution</h3>
+<p>The declared freight charges are highly skewed to the right: many records have small amounts, but there are also a few observations with high values, with a long right tail. The median freight charge at the record level for the whole period is USD 37.41. A logarithmic horizontal axis better shows the distribution across orders of magnitude, and provides exploratory support for considering freight with a logarithmic transformation (<a href="#fig-freight-distribution-en" class="quarto-xref">Figure&nbsp;1</a>). The lower end also includes small positive amounts with the placeholder-freight quality flag.</p>
+<div id="fig-freight-distribution-en" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Histogram of declared freight charges with a logarithmic horizontal axis and a vertical line marking the median.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-freight-distribution-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/fig1_freight_distribution.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;1: Distribution of declared freight charges on a logarithmic horizontal axis."><img src="figures/fig1_freight_distribution.png" class="img-fluid figure-img" alt="Histogram of declared freight charges with a logarithmic horizontal axis and a vertical line marking the median."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-freight-distribution-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Distribution of declared freight charges on a logarithmic horizontal axis.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="freight-cargo-value-and-weight" class="level3" data-number="3.2">
+<h3 data-number="3.2" class="anchored" data-anchor-id="freight-cargo-value-and-weight"><span class="header-section-number">3.2</span> Freight, Cargo Value, and Weight</h3>
+<p>Freight has a strong positive relationship with the value and weight of the cargo. The correlation between base-10 logarithms of freight and FOB value is 0.861 for the positive-value sample; the correlation between the base-10 logarithms of freight and net weight is 0.826. The freight usually increases with the value or weight, but there are still large differences between records of the same size (<a href="#fig-scale-relationships-en" class="quarto-xref">Figure&nbsp;2</a>).</p>
+<div id="fig-scale-relationships-en" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Relationships between freight charges, FOB value, and net weight on logarithmic scales.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-scale-relationships-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/fig6_scale_relationship.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figure&nbsp;2: Freight charges in relation to FOB value and net weight."><img src="figures/fig6_scale_relationship.png" class="img-fluid figure-img" alt="Relationships between freight charges, FOB value, and net weight on logarithmic scales."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-scale-relationships-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Freight charges in relation to FOB value and net weight.
+</figcaption>
+</figure>
+</div>
+<p>For example, in the FOB bin of around USD 2,512–3,162, the 90th percentile of freight is about 24.1 times the 10th percentile. This bin has a base-10 logarithmic width of 0.1 and contains approximately 1.3 million records. It shows the variation of freight charges even for records with similar cargo values.</p>
+<p>Size variables are a basis for comparing the records; however, goods of similar value can differ in weight, product characteristics and logistics conditions. Correlations in this chapter are calculated using base-10 logarithms; <a href="#sec-model" class="quarto-xref">Section&nbsp;5</a> describes the transformations used in the prediction models.</p>
+</section>
+<section id="trade-channel-support-and-analytical-implications" class="level3" data-number="3.3">
+<h3 data-number="3.3" class="anchored" data-anchor-id="trade-channel-support-and-analytical-implications"><span class="header-section-number">3.3</span> Trade-Channel Support and Analytical Implications</h3>
+<p>This section defines a trade channel as a combination of country of origin, entry point and mode of transport and counts its records by declaration year to explore the sample available for full comparisons. The common sample contains 25,641 channel-year observations with a median of 18 records per channel-year observation. Of these combinations, 56.1% have fewer than 30 records (<a href="#fig-channel-support-en" class="quarto-xref">Figure&nbsp;3</a>).</p>
+<div id="fig-channel-support-en" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Distribution and concentration of records across origin-country, entry-code, and transport-mode combinations within each year.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-channel-support-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/fig8_channel_support.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Figure&nbsp;3: Sample support across trade channel–year combinations."><img src="figures/fig8_channel_support.png" class="img-fluid figure-img" alt="Distribution and concentration of records across origin-country, entry-code, and transport-mode combinations within each year."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-channel-support-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Sample support across trade channel–year combinations.
+</figcaption>
+</figure>
+</div>
+<p>While these low frequency combinations represent more than half of all observed combinations, they represent only about 0.23 percent of records and 0.90 percent of total FOB value. In contrast, combinations with at least 1,000 records represent about 95.4% of the declarations. With many low frequency channels and a smaller number of channels containing most of the records, detailed comparisons need to consider both sample support and trade scale. Fluctuations in sparse combinations should not be given the same weight as changes affecting most trade activity.</p>
+</section>
+</section>
+<section id="sec-benchmark" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="sec-benchmark"><span class="header-section-number">4</span> Temporal and Cross-Group Variation in Freight Burden</h2>
+<section id="comparison-design" class="level3" data-number="4.1">
+<h3 data-number="4.1" class="anchored" data-anchor-id="comparison-design"><span class="header-section-number">4.1</span> Comparison Design</h3>
+<p>This chapter addresses RQ1: how does aggregate freight burden evolve over time, do these changes persist when part of trade composition is held constant, and do national trends hide different trajectories across trade groups?</p>
+<p>Changes in aggregate freight burden may be due to changes in burdens within groups, and changes in product and transport mode compositions. Hummels’ discussion of transport-cost measurement illustrates how transport costs observed in trade data depend on trade composition and cargo value-to-weight ratios <span class="citation" data-cites="hummels2007transportation">(<a href="#ref-hummels2007transportation" role="doc-biblioref">Hummels 2007</a>)</span>. We therefore compare observed aggregate freight burden with fixed-weight results to see if the main temporal pattern remains under a specified composition adjustment.</p>
+<p>The three freight measures defined in <a href="#sec-measures" class="quarto-xref">Section&nbsp;2.3</a> are used in this chapter and aggregated annually and monthly by declaration date. The group comparisons are made for four dimensions: HS2 product chapter, origin country, transport mode and entry point. Major groups are chosen by total FOB value over the full period and the comparison groups are constant over the years. They are thus retrospective descriptive comparisons. For each group, the denominator for the FOB share is the total FOB value in the common sample for that year. The product names, and the origin-country and transport-mode labels come from official classifications and data dictionaries <span class="citation" data-cites="wco2022hs daneimpoorigin daneimpomode">(<a href="#ref-wco2022hs" role="doc-biblioref">World Customs Organization 2022</a>; <a href="#ref-daneimpoorigin" role="doc-biblioref">Departamento Administrativo Nacional de Estadistica n.d.b</a>, <a href="#ref-daneimpomode" role="doc-biblioref">n.d.a</a>)</span>.</p>
+<p>We only show annual group burdens for group-year combinations with at least 30 eligible records. It is not a statistical significance criterion. The chapter discusses heterogeneity and changes in freight burden but does not identify causal effects of specific external shocks. The annual statistics have been checked for consistency with the main analysis. Input versions, processing records and reconciliation results are stored in the repository’s <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/main/results/annual_groups/input_provenance.json">input provenance</a> and <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/main/results/annual_groups/validation.json">validation results</a>.</p>
+</section>
+<section id="long-term-trends-in-freight-burden" class="level3" data-number="4.2">
+<h3 data-number="4.2" class="anchored" data-anchor-id="long-term-trends-in-freight-burden"><span class="header-section-number">4.2</span> Long-Term Trends in Freight Burden</h3>
+<p>The aggregate freight burden was 4.90% in 2012 and remained largely between 4.36% and 4.52% in 2013-2019. It climbed to 5.19% in 2020, 7.57% in 2021 and a yearly high of 8.44% in 2022. This is up about 3.94 percentage points, or 87.5%, from 4.50% in 2019.</p>
+<p>The aggregate freight burden decreased to 5.37% in 2023, but increased again to 5.93% in 2024, still about 1.43 percentage points higher than in 2019. The long-term series displays a decline following a sharp increase and a subsequent rise, rather than a persistent return to its previous level (<a href="#fig-temporal-patterns-en" class="quarto-xref">Figure&nbsp;4</a>).</p>
+<div id="fig-temporal-patterns-en" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Annual aggregate freight burden, monthly aggregate freight burden, annual freight per kilogram, and annual median record burden. The monthly panel includes the 2019 annual burden as a reference.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-temporal-patterns-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/ch34_04_temporal_patterns.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figure&nbsp;4: Annual and monthly patterns in freight measures."><img src="figures/ch34_04_temporal_patterns.png" class="img-fluid figure-img" alt="Annual aggregate freight burden, monthly aggregate freight burden, annual freight per kilogram, and annual median record burden. The monthly panel includes the 2019 annual burden as a reference."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-temporal-patterns-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Annual and monthly patterns in freight measures.
+</figcaption>
+</figure>
+</div>
+<p>Looking at the monthly series, there is variation in magnitude and timing that is masked by annual aggregation. The aggregate burden reached about 10.02 percent in January 2022, more than twice the annual level in 2019. It generally declined thereafter, with some months close to the earlier level by late 2023, but it rose again in mid-2024, to about 6.98% in August.</p>
+<p>The other measures provide supporting evidence for this. Freight per kilogram increased from about USD 0.0597 to USD 0.1701 from 2019 to 2022, an increase of about 184.9%. The median record burden grew from 2.86% to 5.80%, approximately doubling (<a href="#tbl-freight-measures-en" class="quarto-xref">Table&nbsp;4</a>). The parallel increases in the aggregate burden and the median indicate that both the value-weighted aggregate measure and the center of the distribution of record-level data changed. The bigger rise in freight per kilogram indicates that changes measured against weight and value are not identical.</p>
+<div id="tbl-freight-measures-en" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-freight-measures-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;4: Freight measures in selected declaration years.
+</figcaption>
+<div aria-describedby="tbl-freight-measures-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Measure</th>
+<th style="text-align: right;">2019</th>
+<th style="text-align: right;">2022</th>
+<th style="text-align: right;">2024</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Aggregate freight burden</td>
+<td style="text-align: right;">4.50%</td>
+<td style="text-align: right;">8.44%</td>
+<td style="text-align: right;">5.93%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Freight per kilogram (USD/kg)</td>
+<td style="text-align: right;">0.0597</td>
+<td style="text-align: right;">0.1701</td>
+<td style="text-align: right;">0.0871</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Median record burden</td>
+<td style="text-align: right;">2.86%</td>
+<td style="text-align: right;">5.80%</td>
+<td style="text-align: right;">4.12%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>All three measures in 2024 were below their 2022 levels but above 2019. Their common direction is in line with the descriptive conclusion that the freight burden had not returned to its reference year level.</p>
+</section>
+<section id="composition-adjustment-using-a-fixed-basket" class="level3" data-number="4.3">
+<h3 data-number="4.3" class="anchored" data-anchor-id="composition-adjustment-using-a-fixed-basket"><span class="header-section-number">4.3</span> Composition Adjustment Using a Fixed Basket</h3>
+<p>The fixed basket is from 2019, prior to the pronounced increase in aggregate burden and near the end of the preceding relatively stable period. The basket consists of HS2 product chapter × transport mode combinations. It holds the base-year FOB weight fixed for each combo, but allows within-group burden to vary year to year.</p>
+<p>Let <span class="math inline">\(F_{g,t}\)</span> and <span class="math inline">\(V_{g,t}\)</span> denote the total freight and total FOB value, respectively, for a given HS2-by-mode combination <span class="math inline">\(g\)</span> in year <span class="math inline">\(t\)</span>. Chapter 2 defines the burden within the group:</p>
+<p><span class="math display">\[
+b_{g,t}=\frac{F_{g,t}}{V_{g,t}}.
+\]</span></p>
+<p>Let <span class="math inline">\(G_{2019}\)</span> denote the set of eligible base-year combinations. The base-year weight is:</p>
+<p><span class="math display">\[
+w_{g,2019}
+=
+\frac{V_{g,2019}}
+{\sum_{h\in G_{2019}}V_{h,2019}}.
+\]</span></p>
+<p>Let <span class="math inline">\(G_t\subseteq G_{2019}\)</span> denote the base-year combinations with valid data in the target year. Fixed-basket burden and base-year weight coverage are, respectively:</p>
+<p><span class="math display">\[
+B_t^{\mathrm{fixed}}
+=
+\frac{\sum_{g\in G_t}w_{g,2019}b_{g,t}}
+{\sum_{g\in G_t}w_{g,2019}},
+\qquad
+C_t=\sum_{g\in G_t}w_{g,2019}.
+\]</span></p>
+<p>If a base-year combination is not present in the target year, the calculation renormalizes the base year weights to the valid data combinations instead of setting the missing burden to zero. Coverage of base-year FOB weights is about 99.84 percent for the period of study, on a minimum annual basis. It does not measure coverage of all records or trade value for the target year, but rather the percentage of base year weights that are available for comparison in that year.</p>
+<div id="fig-fixed-basket-en" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Actual aggregate burden and burden calculated with fixed 2019 HS2-by-transport-mode FOB weights, renormalized over available base-year groups.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-fixed-basket-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/current_burden_trend.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Figure&nbsp;5: Actual and fixed-basket freight burden, using 2019 HS2-by-mode FOB weights."><img src="figures/current_burden_trend.png" class="img-fluid figure-img" alt="Actual aggregate burden and burden calculated with fixed 2019 HS2-by-transport-mode FOB weights, renormalized over available base-year groups."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-fixed-basket-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: Actual and fixed-basket freight burden, using 2019 HS2-by-mode FOB weights.
+</figcaption>
+</figure>
+</div>
+<p>The aggregate freight burdens in the fixed-basket and observed cases follow similar time paths (<a href="#fig-fixed-basket-en" class="quarto-xref">Figure&nbsp;5</a>). In 2022, they were 8.62% and 8.44% respectively, so the fixed-basket burden was about 0.18 percentage points higher. In 2024 these were 5.89% and 5.93%, respectively, so the fixed-basket burden was about 0.04 percentage points lower (<a href="#tbl-fixed-basket-en" class="quarto-xref">Table&nbsp;5</a>).</p>
+<div id="tbl-fixed-basket-en" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-fixed-basket-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;5: Actual and fixed-basket freight burden in selected years. Difference = fixed basket minus actual, in percentage points (pp), calculated before rounding.
+</figcaption>
+<div aria-describedby="tbl-fixed-basket-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: right;">Year</th>
+<th style="text-align: right;">Actual burden</th>
+<th style="text-align: right;">Fixed-basket burden</th>
+<th style="text-align: right;">Difference (pp)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">2019</td>
+<td style="text-align: right;">4.50%</td>
+<td style="text-align: right;">4.50%</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2022</td>
+<td style="text-align: right;">8.44%</td>
+<td style="text-align: right;">8.62%</td>
+<td style="text-align: right;">+0.18</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2024</td>
+<td style="text-align: right;">5.93%</td>
+<td style="text-align: right;">5.89%</td>
+<td style="text-align: right;">−0.04</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Fixing the FOB weights of HS2-by-mode combinations does not eliminate the sharp increase in 2021-2022 and subsequent changes. But there are still changes possible within these combinations regarding the detailed products, origin, routes, and value-weight composition. What is implied is that the result is best viewed as a robustness comparison under some specific trade-composition adjustment, and not a pure transport-price index or a full decomposition of composition effects.</p>
+</section>
+<section id="annual-trajectories-by-product-and-country-of-origin" class="level3" data-number="4.4">
+<h3 data-number="4.4" class="anchored" data-anchor-id="annual-trajectories-by-product-and-country-of-origin"><span class="header-section-number">4.4</span> Annual Trajectories by Product and Country of Origin</h3>
+<p>The size of burden increases and subsequent declines differs across major product groups. <a href="#fig-product-trajectories-en" class="quarto-xref">Figure&nbsp;6</a> shows annual burdens and FOB shares to compare within-group changes with changes in import composition.</p>
+<div id="fig-product-trajectories-en" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Annual aggregate freight burden and shares of total eligible annual FOB for major HS2 chapters, with burden shown for group-years containing at least 30 records.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-product-trajectories-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/annual_groups_hs2.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="Figure&nbsp;6: Annual freight burden and FOB shares for major HS2 chapters."><img src="figures/annual_groups_hs2.png" class="img-fluid figure-img" alt="Annual aggregate freight burden and shares of total eligible annual FOB for major HS2 chapters, with burden shown for group-years containing at least 30 records."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-product-trajectories-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6: Annual freight burden and FOB shares for major HS2 chapters.
+</figcaption>
+</figure>
+</div>
+<p>The burden of machinery (HS84) increased from 3.22% in 2019 to 7.12% in 2022, then fell to 4.45% in 2024. Electrical equipment (HS85) and vehicles (HS87) followed a similar trajectory and were above their 2019 level in 2024. For mineral fuels (HS27), burden was ~3.43% in 2019 and 2022, then jumped to 5.11% in 2024. However, pharmaceuticals (HS30) moved closer to the base year level.</p>
+<p>Within group burdens and trade shares can also move out of sync. The FOB share of HS27 grew from 7.78% to 9.86% between 2019 and 2022, while its burden remained nearly unchanged. HS84’s share declined to 10.47% from 11.64% but its burden rose substantially. This complements the fixed-basket analysis: aggregate trends are a function of weights and burdens.</p>
+<p>Differences across origins also show that national trends do not tell the whole story of major trade partners (<a href="#fig-origin-trajectories-en" class="quarto-xref">Figure&nbsp;7</a>). China’s burden rose from 4.30% in 2019 to 12.78% in 2022 and then dropped to 7.61% in 2024. That variation is relevant to a large share of imports, as China also accounted for 24.72% of FOB value in 2024.</p>
+<div id="fig-origin-trajectories-en" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Annual aggregate freight burden and shares of total eligible annual FOB for major origin countries, with burden shown for group-years containing at least 30 records.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-origin-trajectories-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/annual_groups_origin_country.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7" title="Figure&nbsp;7: Annual freight burden and FOB shares for major origin countries."><img src="figures/annual_groups_origin_country.png" class="img-fluid figure-img" alt="Annual aggregate freight burden and shares of total eligible annual FOB for major origin countries, with burden shown for group-years containing at least 30 records."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-origin-trajectories-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;7: Annual freight burden and FOB shares for major origin countries.
+</figcaption>
+</figure>
+</div>
+<p>For US-origin records, the burden was roughly 4.86% in 2019 and 2022, before increasing to 5.65% in 2024. Brazil had a steep rise and then a decline, and Mexico returned to a level near its base year. These annual comparisons show differences which would be hidden by a burden for the whole period.</p>
+</section>
+<section id="annual-trajectories-by-transport-mode-and-entry-point" class="level3" data-number="4.5">
+<h3 data-number="4.5" class="anchored" data-anchor-id="annual-trajectories-by-transport-mode-and-entry-point"><span class="header-section-number">4.5</span> Annual Trajectories by Transport Mode and Entry Point</h3>
+<p>The burden changes are bigger for maritime and land transport compared to air transport across the selected years (<a href="#fig-mode-trajectories-en" class="quarto-xref">Figure&nbsp;8</a>). Maritime burden increased from 5.01% in 2019 to 9.52% in 2022, but decreased to 6.58% in 2024. Air transport recorded 3.60%, 4.69% and 3.91%, respectively, with its 2024 burden closer to its reference year level.</p>
+<div id="fig-mode-trajectories-en" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Annual burden and shares of total eligible annual FOB for maritime, land, and air transport. Other modes are omitted from the display but retained in the share denominator. Sparse or absent burdens appear as gaps.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-mode-trajectories-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/annual_groups_transport_mode.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="Figure&nbsp;8: Annual freight burden and FOB shares for major transport modes; shares use all modes as the denominator."><img src="figures/annual_groups_transport_mode.png" class="img-fluid figure-img" alt="Annual burden and shares of total eligible annual FOB for maritime, land, and air transport. Other modes are omitted from the display but retained in the share denominator. Sparse or absent burdens appear as gaps."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-mode-trajectories-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;8: Annual freight burden and FOB shares for major transport modes; shares use all modes as the denominator.
+</figcaption>
+</figure>
+</div>
+<p>In 2024, maritime transport accounted for about 68.61% of FOB value, with land and air accounting for nearly all the remainder. The figure shows these three major modes, but the share denominator consists of all modes.</p>
+<p>Comparisons differ by measure as well. For the whole period, maritime and air transport had aggregate burdens of about 5.95% and 3.87%, respectively, but freight per kilogram of about USD 0.067 and USD 3.345, resulting in a lower burden relative to cargo value, but higher freight relative to weight for air freight. The difference supports the simultaneous consideration of value, weight and transport mode when comparing records.</p>
+<p>Entry-point comparisons show spatial variations underlying the national trend (<a href="#fig-entry-trajectories-en" class="quarto-xref">Figure&nbsp;9</a>). BUN’s burden increased from 5.43% in 2019 to 12.75% in 2022, and then decreased to 7.89% in 2024. CTG went from 4.45% to 8.23% then fell to 5.31%. Combined, these entry points represented over half of the FOB value in the 2024 common sample.</p>
+<div id="fig-entry-trajectories-en" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Annual aggregate freight burden and shares of total eligible annual FOB for major entry codes, with burden shown for group-years containing at least 30 records.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-entry-trajectories-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/annual_groups_entry_code.png" class="lightbox" data-gallery="quarto-lightbox-gallery-9" title="Figure&nbsp;9: Annual freight burden and FOB shares for major entry codes."><img src="figures/annual_groups_entry_code.png" class="img-fluid figure-img" alt="Annual aggregate freight burden and shares of total eligible annual FOB for major entry codes, with burden shown for group-years containing at least 30 records."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-entry-trajectories-en-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;9: Annual freight burden and FOB shares for major entry codes.
+</figcaption>
+</figure>
+</div>
+<p>Other entry points have followed different paths: BOG is lower after a rise in 2022; SMR is more burdensome in 2024 than in 2019 or 2022 and BAQ is still relatively high. Because entry points deal with different products, origins and modes, these results reflect the burden under the observed trade mix and not the efficiency of entry points adjusted for those characteristics.</p>
+<p>Our results for RQ1 together indicate that the increase in aggregate freight burden during 2021-2022 and changes thereafter persist when FOB weights are fixed across product-by-mode combinations, but that the trajectories differ across trade groups. A national benchmark describes the import-cost environment but this is not enough to compare individual declarations. In the next chapter we investigate if adding value, weight, product characteristics and logistics features can improve the prediction of freight in later periods.</p>
+</section>
+</section>
+<section id="sec-model" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="sec-model"><span class="header-section-number">5</span> Out-of-Time Prediction of Freight Costs</h2>
+<p>The prediction models estimate declared freight for the eligible records defined in <a href="#sec-data" class="quarto-xref">Section&nbsp;2</a>. Both use the target <code>log1p(freight_usd)</code>. The <strong>baseline</strong> model uses only the size of the cargo: <code>log1p</code> of FOB value and of net weight. The <strong>logistics</strong> model adds six categorical descriptors of the trade channel: HS2 chapter, country of origin, country of dispatch, transport mode, entry point and processing month. The comparison asks how much the channel adds once value and weight are known (RQ2).</p>
+<section id="model-specification-and-temporal-evaluation" class="level3" data-number="5.1">
+<h3 data-number="5.1" class="anchored" data-anchor-id="model-specification-and-temporal-evaluation"><span class="header-section-number">5.1</span> Model Specification and Temporal Evaluation</h3>
+<p>Both models are Spark MLlib pipelines. Each categorical column passes through <code>StringIndexer</code> and <code>OneHotEncoder</code>, and <code>VectorAssembler</code> joins the encoded columns with the numeric features <span class="citation" data-cites="spark2025features">(<a href="#ref-spark2025features" role="doc-biblioref">Apache Software Foundation 2025c</a>)</span>. A <code>LinearRegression</code> stage then fits the coefficients <span class="citation" data-cites="spark2025regression">(<a href="#ref-spark2025regression" role="doc-biblioref">Apache Software Foundation 2025a</a>)</span>. Spark parameterizes the penalty as an elastic net <span class="citation" data-cites="zou2005elastic">(<a href="#ref-zou2005elastic" role="doc-biblioref">Zou and Hastie 2005</a>)</span>. We set the mixing parameter to zero, which gives a pure L2 (ridge) penalty <span class="citation" data-cites="hoerl1970ridge">(<a href="#ref-hoerl1970ridge" role="doc-biblioref">Hoerl and Kennard 1970</a>)</span>, with a small strength of 10<sup>-4</sup> and at most 100 iterations. The penalty serves a numerical purpose rather than feature selection. Each encoder reserves its dropped column for unseen categories, so the columns of every categorical variable sum to one and are collinear with the intercept. The settings are in <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/configs/modeling.yaml"><code>configs/modeling.yaml</code></a> and the pipeline is in <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/modeling/features.py"><code>src/colombia_impo/modeling/</code></a>.</p>
+<p>The split follows the processing year derived from <code>FECH</code> (<a href="#tbl-model-splits" class="quarto-xref">Table&nbsp;6</a>). Indexers, encoders and coefficients are fitted on 2022 records only. A category that first appears in 2023 or 2024 maps to the reserved unknown index, whose encoded vector is all zeros, so its prediction relies on the remaining features. The inputs exclude freight and every field derived from it, such as CIF value. We compared the two feature sets on 2023 and report 2024 as a later evaluation year. A forward-in-time split of this kind mimics how a model trained on past declarations would be used on new ones <span class="citation" data-cites="tashman2000outofsample">(<a href="#ref-tashman2000outofsample" role="doc-biblioref">Tashman 2000</a>)</span>. The 2024 results have already been viewed during the project, so 2024 is not an untouched holdout and cannot be used for further tuning.</p>
+<div id="tbl-model-splits" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-model-splits-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6: Temporal split of the eligible records used by both models.
+</figcaption>
+<div aria-describedby="tbl-model-splits-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Split</th>
+<th>Processing year</th>
+<th style="text-align: right;">Eligible records</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Training</td>
+<td>2022</td>
+<td style="text-align: right;">3,520,514</td>
+</tr>
+<tr class="even">
+<td>Validation</td>
+<td>2023</td>
+<td style="text-align: right;">3,356,827</td>
+</tr>
+<tr class="odd">
+<td>Evaluation</td>
+<td>2024</td>
+<td style="text-align: right;">3,535,675</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>We report the mean absolute error (log MAE) and root mean squared error (log RMSE) of the residual <code>log1p(freight) − prediction</code> <span class="citation" data-cites="hyndman2006accuracy">(<a href="#ref-hyndman2006accuracy" role="doc-biblioref">Hyndman and Koehler 2006</a>)</span>. Both are measured on the <code>log1p</code> scale. They are not accuracy rates, dollar errors or percentage errors, and the dollar gap behind a given log error depends on the freight level. RMSE weights large residuals more heavily than MAE.</p>
+</section>
+<section id="aggregate-predictive-performance" class="level3" data-number="5.2">
+<h3 data-number="5.2" class="anchored" data-anchor-id="aggregate-predictive-performance"><span class="header-section-number">5.2</span> Aggregate Predictive Performance</h3>
+<p><a href="#tbl-model-overall" class="quarto-xref">Table&nbsp;7</a> compares the two models on identical records in each year. In 2023 the logistics features reduced log MAE by 9.2% and log RMSE by 7.4%. In 2024 the reductions were 9.7% and 8.6%. Both models had slightly larger errors in 2024 than in 2023, which is consistent with a second year between training and evaluation, but the gap between them did not shrink.</p>
+<div id="tbl-model-overall" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-model-overall-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;7: Prediction errors on the <code>log1p</code> scale for the 2023 validation and 2024 evaluation years.
+</figcaption>
+<div aria-describedby="tbl-model-overall-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Year</th>
+<th>Model</th>
+<th style="text-align: right;">Log MAE</th>
+<th style="text-align: right;">Log RMSE</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2023</td>
+<td>Baseline</td>
+<td style="text-align: right;">0.920</td>
+<td style="text-align: right;">1.156</td>
+</tr>
+<tr class="even">
+<td>2023</td>
+<td>Logistics</td>
+<td style="text-align: right;">0.835</td>
+<td style="text-align: right;">1.071</td>
+</tr>
+<tr class="odd">
+<td>2024</td>
+<td>Baseline</td>
+<td style="text-align: right;">0.934</td>
+<td style="text-align: right;">1.174</td>
+</tr>
+<tr class="even">
+<td>2024</td>
+<td>Logistics</td>
+<td style="text-align: right;">0.844</td>
+<td style="text-align: right;">1.073</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div id="fig-model-errors" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Grouped bars show lower log MAE and log RMSE for the logistics model than for the baseline in both 2023 and 2024.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-model-errors-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/current_model_errors.png" class="lightbox" data-gallery="quarto-lightbox-gallery-10" title="Figure&nbsp;10: Log MAE and log RMSE of the two models in 2023 (validation) and 2024 (holdout)."><img src="figures/current_model_errors.png" class="img-fluid figure-img" alt="Grouped bars show lower log MAE and log RMSE for the logistics model than for the baseline in both 2023 and 2024."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-model-errors-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;10: Log MAE and log RMSE of the two models in 2023 (validation) and 2024 (holdout).
+</figcaption>
+</figure>
+</div>
+<p>The gain is consistent but modest. Cargo value and weight leave substantial prediction error, and the channel descriptors remove about a tenth of the remaining absolute error. Log RMSE remains above one in both years, which matters for the review rule in <a href="#sec-review" class="quarto-xref">Section&nbsp;6</a>. <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/modeling/errors_validation_overall.csv">Validation errors</a> and <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/modeling/errors_holdout_overall.csv">2024 errors</a>.</p>
+</section>
+<section id="heterogeneity-and-interpretation-of-predictive-performance" class="level3" data-number="5.3">
+<h3 data-number="5.3" class="anchored" data-anchor-id="heterogeneity-and-interpretation-of-predictive-performance"><span class="header-section-number">5.3</span> Heterogeneity and Interpretation of Predictive Performance</h3>
+<p>The saved subgroup tables show where the gain holds and where it fails. The differences below are log MAE differences, baseline minus logistics, so a positive value favors the logistics model.</p>
+<ul>
+<li><strong>Month.</strong> The gain was positive in every month of both years. In 2024 it rose from 0.055 in January to 0.118 in November. In 2023 it was smallest from July to October. The errors did not grow steadily with distance from the training year, and the tables cannot separate seasonal composition from changes in freight conditions.</li>
+<li><strong>Shipment size.</strong> Size buckets are FOB deciles computed within each evaluation year. The largest gains were in the middle deciles. The logistics model was slightly worse in the smallest 2024 decile (0.664 against 0.652) and in the largest 2023 decile.</li>
+<li><strong>Transport mode.</strong> Maritime and air shipments gained 0.142 and 0.094 in 2024. Land transport is a substantive counterexample: with 808,712 records in 2024, the logistics model was worse in both years. Modes 7, 8 and 9 have at most ten records per year and support no comparison.</li>
+<li><strong>Product.</strong> The logistics model improved log MAE in 76 of 97 HS2 chapters in 2024 and 65 in 2023. The chapters where it did not improve hold 9.5% of 2024 records.</li>
+<li><strong>Sparse channels.</strong> A channel is an HS2, origin and transport-mode combination, and it is sparse when it had fewer than 30 training records in 2022. Sparse channels contain 1.9% of 2024 records. Both models had higher errors there, yet the gain persisted (0.103 against 0.090 for other channels). The unknown-category encoding therefore did not erase the benefit for thinly supported channels.</li>
+</ul>
+<p>These contrasts describe point estimates from a single training year and one model family. We did not compute confidence intervals or significance tests, so small differences between subgroups should not be read as established. In answer to RQ2, adding logistics features reduced out-of-time log error by roughly a tenth in both later years, and the gain held for most months, products and modes. It was not universal: land transport and the smallest shipments are clear exceptions. The residuals also remain large and differ by group, which is why the review rule in <a href="#sec-review" class="quarto-xref">Section&nbsp;6</a> sets thresholds within comparable groups instead of applying one cutoff to every record. <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/modeling/">Complete subgroup tables</a>.</p>
+</section>
+</section>
+<section id="sec-review" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="sec-review"><span class="header-section-number">6</span> Residual-Based Prioritization for Manual Review</h2>
+<p>The review rule turns the logistics model’s residuals into a list of 2024 declarations whose declared freight is unusually high for comparable records. It addresses RQ3: whether such a rule can prioritize cases for manual review while recording why each case was listed.</p>
+<section id="residual-calibration-and-comparable-group-hierarchy" class="level3" data-number="6.1">
+<h3 data-number="6.1" class="anchored" data-anchor-id="residual-calibration-and-comparable-group-hierarchy"><span class="header-section-number">6.1</span> Residual Calibration and Comparable-Group Hierarchy</h3>
+<p>The residual is <code>log1p(freight) − prediction</code> from the frozen logistics model, so a positive value means declared freight exceeds the model’s expectation. A high residual is judged against comparable records rather than against a single global cutoff, following the idea of scoring a case by its deviation from the expected behavior of its context <span class="citation" data-cites="chandola2009anomaly">(<a href="#ref-chandola2009anomaly" role="doc-biblioref">Chandola, Banerjee, and Kumar 2009</a>)</span>. The calibration year is 2023. For each comparable group, the threshold is the 99th percentile of the group’s 2023 residuals, computed with Spark’s <code>percentile_approx</code> <span class="citation" data-cites="spark2025percentile">(<a href="#ref-spark2025percentile" role="doc-biblioref">Apache Software Foundation 2025e</a>)</span>. Sample quantiles can be defined in several ways <span class="citation" data-cites="hyndman1996quantiles">(<a href="#ref-hyndman1996quantiles" role="doc-biblioref">Hyndman and Fan 1996</a>)</span>, and the approximate estimator is adequate for a screening threshold. A group receives a threshold only when it has at least 30 calibration records.</p>
+<p>The groups form a fallback hierarchy from finest to coarsest (<a href="#tbl-review-levels" class="quarto-xref">Table&nbsp;8</a>). Each 2024 record takes the threshold of the first level where its group is supported, and it is listed when its residual exceeds that threshold. A record whose group is unsupported at every level is not listed. All thresholds and listings carry the rule version v1, which must change whenever a setting changes. The 99th percentile, the 30-record minimum and the order of the levels are project design choices, not values derived from the literature. <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/configs/review.yaml">Review settings</a>, <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/review/calibrate.py">calibration code</a> and <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/review/thresholds.csv">thresholds</a>.</p>
+<div id="tbl-review-levels" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-review-levels-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;8: Residual thresholds by fallback level, calibrated on 2023. Thresholds are on the <code>log1p</code> residual scale.
+</figcaption>
+<div aria-describedby="tbl-review-levels-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Level</th>
+<th style="text-align: right;">Supported groups</th>
+<th style="text-align: right;">Median threshold</th>
+<th style="text-align: right;">Smallest group</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>HS2 × origin × mode</td>
+<td style="text-align: right;">3,622</td>
+<td style="text-align: right;">2.00</td>
+<td style="text-align: right;">30</td>
+</tr>
+<tr class="even">
+<td>HS2 × mode</td>
+<td style="text-align: right;">279</td>
+<td style="text-align: right;">2.11</td>
+<td style="text-align: right;">32</td>
+</tr>
+<tr class="odd">
+<td>HS2</td>
+<td style="text-align: right;">97</td>
+<td style="text-align: right;">2.19</td>
+<td style="text-align: right;">95</td>
+</tr>
+<tr class="even">
+<td>Mode</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2.51</td>
+<td style="text-align: right;">396</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>The thresholds are on the same scale as the residuals. A median of about two at the finest level means that a record must exceed its prediction by roughly two <code>log1p</code> units to be listed. In 47 fine groups the threshold is negative, because the model overpredicts freight for almost all of their 2023 records. Their listings can include declarations below the prediction but far above what is usual for the group.</p>
+<p>Three groupings in the report should be kept apart. The sparse channels of <a href="#sec-model" class="quarto-xref">Section&nbsp;5</a> are defined by 2022 training counts. Threshold support here is defined by 2023 calibration counts. The exploratory groups in <a href="#sec-eda" class="quarto-xref">Section&nbsp;3</a> follow their own definitions. A channel can therefore be sparse in the model evaluation and still have a supported threshold.</p>
+</section>
+<section id="review-outcomes-and-interpretation" class="level3" data-number="6.2">
+<h3 data-number="6.2" class="anchored" data-anchor-id="review-outcomes-and-interpretation"><span class="header-section-number">6.2</span> Review Outcomes and Interpretation</h3>
+<p>Scoring the 2024 source months listed 40,019 declarations with total declared freight of USD 91.7 million. The finest level supplied 96.2% of listings, HS2 × mode 1,516, HS2 alone 10 and the transport-mode level 0. Almost every listing is therefore compared with records from the same product, origin and mode.</p>
+<p>Monthly listings rose from 2,564 in January to 4,079 in December (<a href="#fig-review-months" class="quarto-xref">Figure&nbsp;11</a>). Counts alone can mislead, because the number of scored records also varies by month. As a share of eligible scored records, listings rose from 0.90% in January to 1.44% in December, with 1.13% for the year. A threshold at the 2023 99th percentile does not guarantee a 1% listing rate in a later year. The upward drift shows that 2024 residuals moved relative to their calibration groups.</p>
+<div id="fig-review-months" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Monthly bars of 2024 review listings rise from about 2,400 to 2,600 in the first quarter to about 4,000 from September onward.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-review-months-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/current_review_months.png" class="lightbox" data-gallery="quarto-lightbox-gallery-11" title="Figure&nbsp;11: Review listings by 2024 source month."><img src="figures/current_review_months.png" class="img-fluid figure-img" alt="Monthly bars of 2024 review listings rise from about 2,400 to 2,600 in the first quarter to about 4,000 from September onward."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-review-months-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;11: Review listings by 2024 source month.
+</figcaption>
+</figure>
+</div>
+<p>Each listing keeps its source file, source month, declared and predicted freight, residual, threshold, fallback level, group support, quality flags and rule version. An analyst can therefore see which comparison produced a listing and trace it back to the original declaration. We expect trade or logistics analysts to sort listings by the excess of the residual over the threshold, check the comparable group and then inspect the source record. This is an intended workflow; we have not measured time saved or decisions improved. Very small or negative predicted freight also needs care, because a modest declared charge can produce a large log residual.</p>
+<p>In answer to RQ3, group-specific residual thresholds produce a review list of about one percent of 2024 declarations in which each listing records its basis and comparison group. The list ranks declarations for attention; it does not establish that a declaration is erroneous or fraudulent. Without adjudicated labels, the precision and recall of the list cannot be estimated, and the listing rate depends on how far the scored year has moved from the calibration year. <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/review/review_summary_2024-01_2024-12.csv">2024 review summary</a> and <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/review/score.py">scoring code</a>.</p>
+</section>
+</section>
+<section id="sec-system" class="level2" data-number="7">
+<h2 data-number="7" class="anchored" data-anchor-id="sec-system"><span class="header-section-number">7</span> Workflow Orchestration and Query Application</h2>
+<p>This section reports the engineering contribution named in <a href="#sec-intro" class="quarto-xref">Section&nbsp;1</a>. We describe the runs observed on November 29 and 30, 2026 (UTC) separately from failure handling exercised only in unit tests.</p>
+<section id="monthly-updates-and-processing-registry" class="level3" data-number="7.1">
+<h3 data-number="7.1" class="anchored" data-anchor-id="monthly-updates-and-processing-registry"><span class="header-section-number">7.1</span> Monthly Updates and Processing Registry</h3>
+<p>The update works on one source month at a time, which corresponds to one source CSV and one <code>year=/month=</code> partition of the curated table (<a href="#sec-data" class="quarto-xref">Section&nbsp;2</a>). We demonstrated it on November 2024, a month already in the history, so its outputs could be checked against the full run.</p>
+<p><a href="#fig-monthly-workflow" class="quarto-xref">Figure&nbsp;12</a> shows the six tasks. <code>clean_month</code> applies the full ingest’s parser and quality flags and overwrites exactly one partition, even an empty one. <code>refresh_benchmarks</code> rebuilds the four benchmark tables from the complete history, since pooled group shares and the fixed basket draw on every year. <code>score_month</code> scores the month with the frozen logistics model and 2023 thresholds (<a href="#sec-review" class="quarto-xref">Section&nbsp;6</a>) and overwrites its review-list partition. It stops if the rule version changed mid-run or the month was never cleaned.</p>
+<div id="fig-monthly-workflow" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Six task boxes stacked from find_new_months to publish_dashboard, each with an arrow to the storage location it writes. The three middle tasks are shaded as Spark stages. A dashed line on the left leads from the first task directly to publication.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-monthly-workflow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/monthly_workflow.png" class="lightbox" data-gallery="quarto-lightbox-gallery-12" title="Figure&nbsp;12: Tasks of the monthly update DAG and the S3 locations they write, shown for the November 2024 demonstration. Shaded tasks start a Spark application. When the latest registry event for the month is a success on the current URI and ETag, the dashed path skips the Spark stages and only publication runs."><img src="figures/monthly_workflow.png" class="img-fluid figure-img" alt="Six task boxes stacked from find_new_months to publish_dashboard, each with an arrow to the storage location it writes. The three middle tasks are shaded as Spark stages. A dashed line on the left leads from the first task directly to publication."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-monthly-workflow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;12: Tasks of the monthly update DAG and the S3 locations they write, shown for the November 2024 demonstration. Shaded tasks start a Spark application. When the latest registry event for the month is a success on the current URI and ETag, the dashed path skips the Spark stages and only publication runs.
+</figcaption>
+</figure>
+</div>
+<p>The processing registry is an append-only log. Each attempt writes a <code>started</code> event and later a <code>success</code> or <code>failed</code> event, each as its own Parquet object holding the source URI and S3 ETag, row counts, rule version and any error. The ETag changes when the object’s content changes <span class="citation" data-cites="aws2026object">(<a href="#ref-aws2026object" role="doc-biblioref">Amazon Web Services 2026a</a>)</span>. A month is skipped only when its latest attempt succeeded on the file now in the bucket:</p>
+<p><span id="eq-skip"><span class="math display">\[
+\mathrm{skip}(m) \iff s_{\ell(m)} = \text{success} \ \text{and} \ \left(u_{\ell(m)}, e_{\ell(m)}\right) = \left(u_m, e_m\right)
+\tag{1}\]</span></span></p>
+<p>Here <span class="math inline">\(\ell(m)\)</span> is the latest attempt for month <span class="math inline">\(m\)</span>, <span class="math inline">\(s\)</span> its status and <span class="math inline">\((u_m, e_m)\)</span> the current URI and ETag. Because <a href="#eq-skip" class="quarto-xref">Equation&nbsp;1</a> uses the latest attempt, a file restored to an older version is processed again. Before recording success, the workflow re-lists the source and fails if the file changed during the run.</p>
+<p>We tested failure handling on local data but injected no failures on the cluster. A failed stage appends a <code>failed</code> event and re-raises, so the next trigger reprocesses the month, and partition overwrites keep the rerun from duplicating rows. Reruns are repeatable, yet the design offers neither exactly-once processing nor a transaction across stages: a run that fails after <code>clean_month</code> leaves the new partition without a success event until a rerun completes. Because the skip rule ignores the rule version, a settings change requires a forced rerun. <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/bbc2dced43b27ee7322efb137f0918872d4c2bcc/src/colombia_impo/incremental/update_month.py">Update logic</a>, <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/bbc2dced43b27ee7322efb137f0918872d4c2bcc/src/colombia_impo/incremental/registry.py">registry</a> and <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/bbc2dced43b27ee7322efb137f0918872d4c2bcc/tests/incremental/test_update_month.py">update tests</a>.</p>
+</section>
+<section id="orchestration-and-execution-verification" class="level3" data-number="7.2">
+<h3 data-number="7.2" class="anchored" data-anchor-id="orchestration-and-execution-verification"><span class="header-section-number">7.2</span> Orchestration and Execution Verification</h3>
+<p>Two Airflow DAGs run the workflow. Both are triggered by hand rather than on a schedule <span class="citation" data-cites="airflow2025dags">(<a href="#ref-airflow2025dags" role="doc-biblioref">Apache Software Foundation 2025b</a>)</span> and allow one active run at a time. The full DAG builds the benchmarks, trains and evaluates both models, calibrates the thresholds, scores 2024 and publishes a release. The monthly DAG is the chain in <a href="#fig-monthly-workflow" class="quarto-xref">Figure&nbsp;12</a>. Tasks run project code through <code>ExternalPythonOperator</code>, which keeps the project’s Python environment separate from Airflow’s <span class="citation" data-cites="airflow2025python">(<a href="#ref-airflow2025python" role="doc-biblioref">Apache Software Foundation 2025f</a>)</span>.</p>
+<p><a href="#tbl-workflow-runs" class="quarto-xref">Table&nbsp;9</a> lists the three recorded runs. During the monthly run, the registry gained two events, and the run audit records the other 155 import partitions, the models and the thresholds as unchanged. The benchmark refresh took 71% of the elapsed time, so update cost grows with the history rather than the new month. The repeat found the same URI and ETag registered and started no Spark application. Publication still ran because the <code>none_failed</code> trigger rule accepts skipped upstream tasks <span class="citation" data-cites="airflow2025dags">(<a href="#ref-airflow2025dags" role="doc-biblioref">Apache Software Foundation 2025b</a>)</span>, which lets a failed publication be retried without reprocessing. Of the monthly run’s three Spark applications, two each logged one failed task attempt that Spark re-executed <span class="citation" data-cites="spark2025configuration">(<a href="#ref-spark2025configuration" role="doc-biblioref">Apache Software Foundation 2025g</a>)</span>. That retry is Spark’s own and does not test the workflow’s failure handling.</p>
+<div id="tbl-workflow-runs" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-workflow-runs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;9: Airflow runs on November 29 and 30, 2026 (UTC) against one output bucket. Elapsed time spans each DAG run, and the Spark applications are those started within it.
+</figcaption>
+<div aria-describedby="tbl-workflow-runs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 19%">
+<col style="width: 19%">
+<col style="width: 12%">
+<col style="width: 8%">
+<col style="width: 39%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Run</th>
+<th style="text-align: left;">Task states</th>
+<th style="text-align: right;">Elapsed</th>
+<th style="text-align: right;">Spark apps</th>
+<th style="text-align: left;">Recorded result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Full pipeline</td>
+<td style="text-align: left;">10 succeeded</td>
+<td style="text-align: right;">21.1 min</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: left;">Both models trained, 4,002 thresholds calibrated, release verified</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Monthly update, 2024-11</td>
+<td style="text-align: left;">6 succeeded</td>
+<td style="text-align: right;">7.5 min</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">314,750 records cleaned, 4,227 listed, release verified</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Repeat, 2024-11</td>
+<td style="text-align: left;">5 skipped, 1 succeeded</td>
+<td style="text-align: right;">10 s</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: left;">Spark stages skipped, release republished and verified</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Publication uploads 18 small tables to a new timestamped release prefix, reads them back, and checks coverage, record totals, grouping levels and model-result checksums before overwriting the <code>current.json</code> pointer. S3 updates a single key atomically, so a reader gets either the old release or the new one in full <span class="citation" data-cites="aws2026consistency">(<a href="#ref-aws2026consistency" role="doc-biblioref">Amazon Web Services 2026b</a>)</span>. The guarantee does not extend across keys. Imports, benchmarks and review listings are overwritten in place before publication, so the live S3 view and the declaration-level review table can run ahead of the release. Table formats that commit through a transaction log close this gap <span class="citation" data-cites="armbrust2020delta">(<a href="#ref-armbrust2020delta" role="doc-biblioref">Armbrust et al. 2020</a>)</span>; ours leaves it open. <a href="https://github.com/yg452-cloud/dsan6000-final-project/tree/bbc2dced43b27ee7322efb137f0918872d4c2bcc/dags">Airflow DAGs</a>, <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/bbc2dced43b27ee7322efb137f0918872d4c2bcc/src/colombia_impo/incremental/demo.py">publication code</a> and <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/bbc2dced43b27ee7322efb137f0918872d4c2bcc/results/incremental/full_pipeline_run.json">run audit</a>.</p>
+</section>
+<section id="interactive-query-interface" class="level3" data-number="7.3">
+<h3 data-number="7.3" class="anchored" data-anchor-id="interactive-query-interface"><span class="header-section-number">7.3</span> Interactive Query Interface</h3>
+<p>The query application is a Streamlit multipage app with a home page and four analysis pages in a <code>pages/</code> directory <span class="citation" data-cites="streamlit2026pages">(<a href="#ref-streamlit2026pages" role="doc-biblioref">Streamlit 2026a</a>)</span>, summarized in <a href="#tbl-app-pages" class="quarto-xref">Table&nbsp;10</a>. By default it reads the published release (<a href="#fig-app-home" class="quarto-xref">Figure&nbsp;13</a>), fetching <code>current.json</code> and then that release’s CSV tables. A viewer can also switch to the live S3 tables, which DuckDB, an in-process analytical database, queries as Hive-partitioned Parquet <span class="citation" data-cites="raasveldt2019duckdb duckdb2026hive">(<a href="#ref-raasveldt2019duckdb" role="doc-biblioref">Raasveldt and Mühleisen 2019</a>; <a href="#ref-duckdb2026hive" role="doc-biblioref">DuckDB 2026</a>)</span>, or to the offline repository snapshot. Declaration-level records are not part of a release. The Review List page queries the month’s <code>review_list</code> partition, passing the year, month and optional transport mode as SQL parameters, and orders records by excess, the residual minus its threshold (<a href="#fig-app-review" class="quarto-xref">Figure&nbsp;14</a>). Results are cached for 60 seconds <span class="citation" data-cites="streamlit2026cache">(<a href="#ref-streamlit2026cache" role="doc-biblioref">Streamlit 2026b</a>)</span>.</p>
+<div id="tbl-app-pages" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-app-pages-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;10: Pages of the query application and the data each reads from the default published source.
+</figcaption>
+<div aria-describedby="tbl-app-pages-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 24%">
+<col style="width: 46%">
+<col style="width: 28%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Page</th>
+<th style="text-align: left;">User task</th>
+<th style="text-align: left;">Data read</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Home</td>
+<td style="text-align: left;">Identify the release in use and whether models were retrained</td>
+<td style="text-align: left;">Release manifest</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Cost Overview</td>
+<td style="text-align: left;">Follow annual burden and compare groups at one level</td>
+<td style="text-align: left;">Annual trend and pooled groups</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Comparable Groups</td>
+<td style="text-align: left;">Check one group’s benchmark and record support</td>
+<td style="text-align: left;">Pooled groups</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Review List</td>
+<td style="text-align: left;">Inspect a month’s listings ordered by excess over threshold</td>
+<td style="text-align: left;">Review-list partition in S3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Model Evaluation</td>
+<td style="text-align: left;">Compare baseline and logistics errors by evaluation year</td>
+<td style="text-align: left;">Overall error tables</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>A server-side check at 00:05 UTC on November 30, 2026 ran all five pages against release 20261130T000223722734Z with no exceptions and no error messages. It read 13 annual rows and 97 HS2 groups, returned 4,227 review records for November 2024, matching the monthly update, and passed a transport-mode filter test. Both figures come from the final code, which later changed page text and error handling. These checks show that the pages run and read the intended data; usability was not evaluated.</p>
+<p>Airflow and Streamlit listen only on the EC2 master’s loopback interface, and Airflow runs one task at a time with SQLite and the sequential executor. Viewers need an SSH tunnel and AWS credentials for the output bucket, so only the team and instructors can use the application for now. <a href="https://github.com/yg452-cloud/dsan6000-final-project/tree/bbc2dced43b27ee7322efb137f0918872d4c2bcc/app">Application code</a> and <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/bbc2dced43b27ee7322efb137f0918872d4c2bcc/results/incremental/dashboard_ui_checks.json">page check</a>.</p>
+<div id="fig-app-home" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Streamlit home page with the page list in the sidebar, one-line descriptions of the four analysis pages, a green box reading Published release: 20261130T000223722734Z, the S3 location of the cleaned imports, and a note that review records use the previously trained models and thresholds.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-app-home-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/app_home_release.png" class="lightbox" data-gallery="quarto-lightbox-gallery-13" title="Figure&nbsp;13: Home page of the query application, captured from the final code. It names the published release and the location of the cleaned imports. Because a monthly update published this release, the page notes that review records use the previously trained models and thresholds."><img src="figures/app_home_release.png" class="img-fluid figure-img" alt="Streamlit home page with the page list in the sidebar, one-line descriptions of the four analysis pages, a green box reading Published release: 20261130T000223722734Z, the S3 location of the cleaned imports, and a note that review records use the previously trained models and thresholds."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-app-home-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;13: Home page of the query application, captured from the final code. It names the published release and the location of the cleaned imports. Because a monthly update published this release, the page notes that review records use the previously trained models and thresholds.
+</figcaption>
+</figure>
+</div>
+<div id="fig-app-review" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Streamlit Review List page with Published dashboard tables selected as the data source, source year 2024 and source month 11. A table lists declarations with actual and predicted freight, residual, threshold, excess over threshold, comparison level, group support, HS2 chapter, origin country, transport mode, rule version and source file, sorted by excess from 5.176 downward.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-app-review-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="figures/app_review_list_2024_11.png" class="lightbox" data-gallery="quarto-lightbox-gallery-14" title="Figure&nbsp;14: Review List page for November 2024 from the published source, with listings ordered by excess over the comparable-group threshold. The source-file column is truncated at the right edge. All ten fully visible listings have predicted freight below USD 12, so modest declared amounts produce large log residuals, as discussed in Section&nbsp;8."><img src="figures/app_review_list_2024_11.png" class="img-fluid figure-img" alt="Streamlit Review List page with Published dashboard tables selected as the data source, source year 2024 and source month 11. A table lists declarations with actual and predicted freight, residual, threshold, excess over threshold, comparison level, group support, HS2 chapter, origin country, transport mode, rule version and source file, sorted by excess from 5.176 downward."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-app-review-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;14: Review List page for November 2024 from the published source, with listings ordered by excess over the comparable-group threshold. The source-file column is truncated at the right edge. All ten fully visible listings have predicted freight below USD 12, so modest declared amounts produce large log residuals, as discussed in <a href="#sec-discussion" class="quarto-xref">Section&nbsp;8</a>.
+</figcaption>
+</figure>
+</div>
+</section>
+</section>
+<section id="sec-discussion" class="level2" data-number="8">
+<h2 data-number="8" class="anchored" data-anchor-id="sec-discussion"><span class="header-section-number">8</span> Discussion</h2>
+<section id="integrated-findings-and-research-implications" class="level3" data-number="8.1">
+<h3 data-number="8.1" class="anchored" data-anchor-id="integrated-findings-and-research-implications"><span class="header-section-number">8.1</span> Integrated Findings and Research Implications</h3>
+<p>The three research questions yield evidence of different strength. The RQ1 benchmarks cover every eligible declaration, so they carry no sampling error, but they inherit the conventions by which freight is declared. RQ2 rests on out-of-time point estimates without intervals. RQ3 produces a ranking whose accuracy cannot be measured until reviewed cases exist.</p>
+<p>Aggregate burden stayed between 4.4% and 4.5% from 2013 to 2019, peaked at 8.4% in 2022 and was still 5.9% in 2024, higher than in any year before 2020. The timing matches the 2020–2023 disruption in container freight rates that Pulido uses to study Colombian welfare <span class="citation" data-cites="pulidopescador2024domestic">(<a href="#ref-pulidopescador2024domestic" role="doc-biblioref">Pulido 2024</a>)</span>. Because FOB excludes freight, a higher burden means that delivered cost grew faster than the value of the goods. This agrees in direction with Graziano and Tian, who find that higher shipping costs contributed to the recovery of Colombian import values <span class="citation" data-cites="graziano2023trade">(<a href="#ref-graziano2023trade" role="doc-biblioref">Graziano and Tian 2023</a>)</span>. Their evidence comes from product-level trade flows and ours from charges declared on individual records, so shared timing does not imply a shared mechanism. Our data add a composition check. Holding the 2019 HS2 × mode mix fixed gives 8.6% in 2022 against an actual 8.4%, so holding this mix fixed does not remove the rise. The larger increase for maritime than for air shipments (<a href="#sec-benchmark" class="quarto-xref">Section&nbsp;4</a>) is consistent with Hummels’s evidence that air and ocean shipping costs have followed different paths <span class="citation" data-cites="hummels2007transportation">(<a href="#ref-hummels2007transportation" role="doc-biblioref">Hummels 2007</a>)</span>.</p>
+<p>RQ2 shows that channel descriptors predict part of the remaining variation, lowering out-of-time log MAE by 9.2% in 2023 and 9.7% in 2024. RQ3 applies the contextual-anomaly idea <span class="citation" data-cites="chandola2009anomaly">(<a href="#ref-chandola2009anomaly" role="doc-biblioref">Chandola, Banerjee, and Kumar 2009</a>)</span> to the residuals of that model, and read alongside RQ1 it calls for caution. The listing share was 0.97% in the first half of 2024 and 1.28% in the second, while aggregate burden rose from 5.2% to 6.6%. Neither the model trained on 2022 nor the thresholds calibrated on 2023 adjust for a shift that affects most declarations at once, so part of the late-2024 increase may reflect market conditions rather than unusual records. We have not tested this explanation, but it bears directly on how often the thresholds should be recalibrated. The workflow in <a href="#sec-system" class="quarto-xref">Section&nbsp;7</a> adds an engineering capability, a monthly refresh with a traceable record, and no new empirical evidence.</p>
+</section>
+<section id="limitations-and-future-directions" class="level3" data-number="8.2">
+<h3 data-number="8.2" class="anchored" data-anchor-id="limitations-and-future-directions"><span class="header-section-number">8.2</span> Limitations and Future Directions</h3>
+<p>The limitations that matter most start with the data. Declared freight follows reporting conventions we cannot observe, one shipment can span several records, and positive charges at or below USD 0.04 remain in the sample. Small predicted charges also strain the review rule: a modest declared amount can yield a large log residual, as the low predictions in <a href="#fig-app-review" class="quarto-xref">Figure&nbsp;14</a> illustrate. Codes for products, origins and entry points may change meaning over time, and the fixed basket holds only the HS2 × mode mix constant.</p>
+<p>The models were fitted on one year, 2022, which was also the peak of the burden series, and the 2024 results have already been viewed. We report no confidence intervals. Refitting each year and evaluating on the next <span class="citation" data-cites="tashman2000outofsample">(<a href="#ref-tashman2000outofsample" role="doc-biblioref">Tashman 2000</a>)</span>, with bootstrap intervals for the subgroup gains, would show whether the improvement holds across market conditions. Without adjudicated cases, the precision of the review list is unknown. Recording analysts’ decisions on a sample of listings would allow it to be estimated, and recalibrating the thresholds on recent months would test the market-shift explanation above.</p>
+<p>The system has its own costs and limits. Each update rescans the full history to rebuild the benchmarks, although aggregate burden and freight per kilogram are ratios of sums that could be maintained from stored monthly totals by group, leaving only the approximate median to require a full pass. Consistency across tables would need a transactional table format <span class="citation" data-cites="armbrust2020delta">(<a href="#ref-armbrust2020delta" role="doc-biblioref">Armbrust et al. 2020</a>)</span>, and a shared deployment would need a database-backed scheduler, user authentication and a public endpoint.</p>
+</section>
+</section>
+<section id="sec-conclusion" class="level2" data-number="9">
+<h2 data-number="9" class="anchored" data-anchor-id="sec-conclusion"><span class="header-section-number">9</span> Conclusion</h2>
+<p>Freight burden on Colombian imports held near 4.5% of FOB before 2020, peaked at 8.4% in 2022 and in 2024 remained above its earlier level. The rise persisted after fixing the HS2-by-mode mix, and its size differed across modes and origins. Logistics descriptors reduced out-of-time log error by about a tenth relative to cargo value and weight, with land transport and the smallest shipments as exceptions. Group-specific residual thresholds listed 1.1% of 2024 declarations, each with its comparison group, support and source file. On the engineering side, an executed Airflow workflow replaced one source month, refreshed the benchmarks, scored the month with frozen rules and published a verified release, and it skipped all Spark work when the same input arrived again. The main qualification applies to all three answers. The results describe and predict freight costs but do not explain why they changed, and a listing marks a declaration for review without establishing an error or fraud.</p>
+</section>
+<section id="sec-repro" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="sec-repro">Code Availability and Reproducibility</h2>
+<p>Code and results are available in the <a href="https://github.com/yg452-cloud/dsan6000-final-project">project repository</a>. To reproduce the analysis and application, follow the <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/main/docs/SPARK_PIPELINE.md">Spark pipeline guide</a> and <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/main/docs/DEMO.md">system guide</a>. To generate the report, follow the <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/main/report/README.md">report setup instructions</a> and run <code>quarto render report</code> from the repository root. The raw data are stored at <code>s3://dsan6000-final/colombia-customs/</code>, and the processed project data are stored at <code>s3://dsan6000-ts1553/colombia-impo/curated/</code>.</p>
+</section>
+<section id="references" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="references">References</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
+<div id="ref-aws2026object" class="csl-entry" role="listitem">
+Amazon Web Services. 2026a. <span>“Object.”</span> <a href="https://docs.aws.amazon.com/AmazonS3/latest/API/API_Object.html">https://docs.aws.amazon.com/AmazonS3/latest/API/API_Object.html</a>.
+</div>
+<div id="ref-aws2026consistency" class="csl-entry" role="listitem">
+———. 2026b. <span>“What Is <span>Amazon S3</span>?”</span> <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html#ConsistencyModel">https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html#ConsistencyModel</a>.
+</div>
+<div id="ref-spark2025regression" class="csl-entry" role="listitem">
+Apache Software Foundation. 2025a. <span>“Classification and Regression.”</span> <a href="https://spark.apache.org/docs/3.5.7/ml-classification-regression.html">https://spark.apache.org/docs/3.5.7/ml-classification-regression.html</a>.
+</div>
+<div id="ref-airflow2025dags" class="csl-entry" role="listitem">
+———. 2025b. <span>“<span>DAGs</span>.”</span> <a href="https://airflow.apache.org/docs/apache-airflow/2.11.0/core-concepts/dags.html">https://airflow.apache.org/docs/apache-airflow/2.11.0/core-concepts/dags.html</a>.
+</div>
+<div id="ref-spark2025features" class="csl-entry" role="listitem">
+———. 2025c. <span>“Extracting, Transforming and Selecting Features.”</span> <a href="https://spark.apache.org/docs/3.5.7/ml-features.html">https://spark.apache.org/docs/3.5.7/ml-features.html</a>.
+</div>
+<div id="ref-spark2025parquet" class="csl-entry" role="listitem">
+———. 2025d. <span>“<span>Parquet</span> Files.”</span> <a href="https://spark.apache.org/docs/3.5.7/sql-data-sources-parquet.html">https://spark.apache.org/docs/3.5.7/sql-data-sources-parquet.html</a>.
+</div>
+<div id="ref-spark2025percentile" class="csl-entry" role="listitem">
+———. 2025e. <span>“<span>PySpark</span> <span>SQL</span> Function Reference for <span class="nocase">percentile_approx</span>.”</span> <a href="https://spark.apache.org/docs/3.5.7/api/python/reference/pyspark.sql/api/pyspark.sql.functions.percentile_approx.html">https://spark.apache.org/docs/3.5.7/api/python/reference/pyspark.sql/api/pyspark.sql.functions.percentile_approx.html</a>.
+</div>
+<div id="ref-airflow2025python" class="csl-entry" role="listitem">
+———. 2025f. <span>“<span>PythonOperator</span>.”</span> <a href="https://airflow.apache.org/docs/apache-airflow/2.11.0/howto/operator/python.html">https://airflow.apache.org/docs/apache-airflow/2.11.0/howto/operator/python.html</a>.
+</div>
+<div id="ref-spark2025configuration" class="csl-entry" role="listitem">
+———. 2025g. <span>“<span>Spark</span> Configuration.”</span> <a href="https://spark.apache.org/docs/3.5.7/configuration.html">https://spark.apache.org/docs/3.5.7/configuration.html</a>.
+</div>
+<div id="ref-spark2025standalone" class="csl-entry" role="listitem">
+———. 2025h. <span>“<span>Spark</span> Standalone Mode.”</span> <a href="https://spark.apache.org/docs/3.5.7/spark-standalone.html">https://spark.apache.org/docs/3.5.7/spark-standalone.html</a>.
+</div>
+<div id="ref-armbrust2020delta" class="csl-entry" role="listitem">
+Armbrust, Michael, Tathagata Das, Liwen Sun, Burak Yavuz, Shixiong Zhu, Mukul Murthy, Joseph Torres, et al. 2020. <span>“<span>Delta Lake</span>: High-Performance <span>ACID</span> Table Storage over Cloud Object Stores.”</span> <em>Proceedings of the VLDB Endowment</em> 13 (12): 3411–24. <a href="https://doi.org/10.14778/3415478.3415560">https://doi.org/10.14778/3415478.3415560</a>.
+</div>
+<div id="ref-chandola2009anomaly" class="csl-entry" role="listitem">
+Chandola, Varun, Arindam Banerjee, and Vipin Kumar. 2009. <span>“Anomaly Detection: A Survey.”</span> <em>ACM Computing Surveys</em> 41 (3): 15:1–58. <a href="https://doi.org/10.1145/1541880.1541882">https://doi.org/10.1145/1541880.1541882</a>.
+</div>
+<div id="ref-daneimpomode" class="csl-entry" role="listitem">
+Departamento Administrativo Nacional de Estadistica. n.d.a. <span>“Estadisticas de Importaciones: IMPO 2012 a 2024, Codigo via de Transporte (VIATRANS).”</span> Accessed December 8, 2026. <a href="https://microdatos.dane.gov.co/index.php/catalog/473/variable/F10/V390?name=VIATRANS">https://microdatos.dane.gov.co/index.php/catalog/473/variable/F10/V390?name=VIATRANS</a>.
+</div>
+<div id="ref-daneimpoorigin" class="csl-entry" role="listitem">
+———. n.d.b. <span>“Estadisticas de Importaciones: IMPO 2012 a 2024, Pais Origen (PAISGEN).”</span> Accessed December 8, 2026. <a href="https://microdatos.dane.gov.co/index.php/catalog/473/variable/F10/V428?name=PAISGEN">https://microdatos.dane.gov.co/index.php/catalog/473/variable/F10/V428?name=PAISGEN</a>.
+</div>
+<div id="ref-dane2025impo" class="csl-entry" role="listitem">
+Departamento Administrativo Nacional de Estadística. 2025. <span>“Estadísticas de Importaciones (<span>IMPO</span>), 2012 a 2024.”</span> <a href="https://microdatos.dane.gov.co/index.php/catalog/473">https://microdatos.dane.gov.co/index.php/catalog/473</a>.
+</div>
+<div id="ref-duckdb2026hive" class="csl-entry" role="listitem">
+DuckDB. 2026. <span>“Hive Partitioning.”</span> <a href="https://duckdb.org/docs/2.0/data/partitioning/hive_partitioning.html">https://duckdb.org/docs/2.0/data/partitioning/hive_partitioning.html</a>.
+</div>
+<div id="ref-graziano2023trade" class="csl-entry" role="listitem">
+Graziano, Alejandro G., and Yuan Tian. 2023. <span>“Trade Disruptions Along the Global Supply Chain.”</span> Working paper 003. Centre for Inclusive Trade Policy. <a href="https://citp.ac.uk/publications/trade-disruptions-along-the-global-supply-chain">https://citp.ac.uk/publications/trade-disruptions-along-the-global-supply-chain</a>.
+</div>
+<div id="ref-hoerl1970ridge" class="csl-entry" role="listitem">
+Hoerl, Arthur E., and Robert W. Kennard. 1970. <span>“Ridge Regression: Biased Estimation for Nonorthogonal Problems.”</span> <em>Technometrics</em> 12 (1): 55–67. <a href="https://doi.org/10.1080/00401706.1970.10488634">https://doi.org/10.1080/00401706.1970.10488634</a>.
+</div>
+<div id="ref-hummels2007transportation" class="csl-entry" role="listitem">
+Hummels, David. 2007. <span>“Transportation Costs and International Trade in the Second Era of Globalization.”</span> <em>Journal of Economic Perspectives</em> 21 (3): 131–54. <a href="https://doi.org/10.1257/jep.21.3.131">https://doi.org/10.1257/jep.21.3.131</a>.
+</div>
+<div id="ref-hyndman1996quantiles" class="csl-entry" role="listitem">
+Hyndman, Rob J., and Yanan Fan. 1996. <span>“Sample Quantiles in Statistical Packages.”</span> <em>The American Statistician</em> 50 (4): 361–65. <a href="https://doi.org/10.1080/00031305.1996.10473566">https://doi.org/10.1080/00031305.1996.10473566</a>.
+</div>
+<div id="ref-hyndman2006accuracy" class="csl-entry" role="listitem">
+Hyndman, Rob J., and Anne B. Koehler. 2006. <span>“Another Look at Measures of Forecast Accuracy.”</span> <em>International Journal of Forecasting</em> 22 (4): 679–88. <a href="https://doi.org/10.1016/j.ijforecast.2006.03.001">https://doi.org/10.1016/j.ijforecast.2006.03.001</a>.
+</div>
+<div id="ref-jacobs2026colombia" class="csl-entry" role="listitem">
+Jacobs, Jeff. 2026. <span>“Colombian Customs Microdata.”</span> <a href="https://jjacobs.me/dsan6000/final-project/colombia/index.html">https://jjacobs.me/dsan6000/final-project/colombia/index.html</a>.
+</div>
+<div id="ref-pulidopescador2024domestic" class="csl-entry" role="listitem">
+Pulido, José. 2024. <span>“Domestic Effects of the Pandemic-Induced Container Freight Disruption in a Globalized World.”</span> Borradores de Econom{\'i}a 1288. Banco de la Rep<span>ú</span>blica. <a href="https://doi.org/10.32468/be.1288">https://doi.org/10.32468/be.1288</a>.
+</div>
+<div id="ref-raasveldt2019duckdb" class="csl-entry" role="listitem">
+Raasveldt, Mark, and Hannes Mühleisen. 2019. <span>“<span>DuckDB</span>: An Embeddable Analytical Database.”</span> In <em>Proceedings of the 2019 International Conference on Management of Data</em>, 1981–84. SIGMOD ’19. Association for Computing Machinery. <a href="https://doi.org/10.1145/3299869.3320212">https://doi.org/10.1145/3299869.3320212</a>.
+</div>
+<div id="ref-streamlit2026pages" class="csl-entry" role="listitem">
+Streamlit. 2026a. <span>“Creating Multipage Apps Using the <span class="nocase">pages/</span> Directory.”</span> <a href="https://docs.streamlit.io/develop/concepts/multipage-apps/pages-directory">https://docs.streamlit.io/develop/concepts/multipage-apps/pages-directory</a>.
+</div>
+<div id="ref-streamlit2026cache" class="csl-entry" role="listitem">
+———. 2026b. <span>“St.cache_data.”</span> <a href="https://docs.streamlit.io/develop/api-reference/caching-and-state/st.cache_data">https://docs.streamlit.io/develop/api-reference/caching-and-state/st.cache_data</a>.
+</div>
+<div id="ref-tashman2000outofsample" class="csl-entry" role="listitem">
+Tashman, Leonard J. 2000. <span>“Out-of-Sample Tests of Forecasting Accuracy: An Analysis and Review.”</span> <em>International Journal of Forecasting</em> 16 (4): 437–50. <a href="https://doi.org/10.1016/S0169-2070(00)00065-0">https://doi.org/10.1016/S0169-2070(00)00065-0</a>.
+</div>
+<div id="ref-wco2022hs" class="csl-entry" role="listitem">
+World Customs Organization. 2022. <span>“HS Nomenclature 2022 Edition.”</span> 2022. <a href="https://www.wcoomd.org/en/topics/nomenclature/instrument-and-tools/hs-nomenclature-2022-edition/hs-nomenclature-2022-edition.aspx">https://www.wcoomd.org/en/topics/nomenclature/instrument-and-tools/hs-nomenclature-2022-edition/hs-nomenclature-2022-edition.aspx</a>.
+</div>
+<div id="ref-zou2005elastic" class="csl-entry" role="listitem">
+Zou, Hui, and Trevor Hastie. 2005. <span>“Regularization and Variable Selection via the Elastic Net.”</span> <em>Journal of the Royal Statistical Society Series B: Statistical Methodology</em> 67 (2): 301–20. <a href="https://doi.org/10.1111/j.1467-9868.2005.00503.x">https://doi.org/10.1111/j.1467-9868.2005.00503.x</a>.
+</div>
+</div>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
+
+
+
+
+</body></html>

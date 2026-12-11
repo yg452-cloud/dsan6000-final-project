@@ -1,0 +1,915 @@
+---
+title: "Colombian Import Freight Costs, 2012–2024: Temporal Patterns, Predictive Modeling, and Residual-Based Review"
+author:
+  - name: Bo Zhu
+    affiliation: Georgetown University
+  - name: Jing Tan
+    affiliation: Georgetown University
+  - name: Yanmin Gui
+    affiliation: Georgetown University
+  - name: Tianwei Shi
+    affiliation: Georgetown University
+number-sections: true
+abstract: |
+  Freight is part of the delivered cost of imports, and its size relative to
+  cargo value depends on what is shipped, from where and by which mode. Using
+  Colombian import declaration microdata for January 2012 through December
+  2024 (156 monthly files, 41.5 million curated records), we ask how freight
+  burden varied over time and across trade groups, how much logistics
+  descriptors improve out-of-time prediction of declared freight beyond cargo
+  value and weight, and whether residual thresholds for comparable
+  declarations can prioritize records for manual review while recording the
+  basis for each listing. A Spark pipeline on a three-node EC2 cluster
+  converts the files into partitioned Parquet with quality flags and
+  reconciles record counts and FOB totals with the source.
+
+  Among 41.4 million eligible declarations, aggregate freight stayed near 4.5% of FOB from 2013
+  to 2019, peaked at 8.4% in 2022 and was 5.9% in 2024. A fixed 2019 basket of
+  tariff chapters and transport modes tracks the actual series closely, so
+  the main temporal pattern persists under this composition adjustment. The
+  rise was larger for maritime than for air shipments. Ridge-penalized linear models trained on 2022 show
+  that adding product, origin, dispatch country, mode, entry point and month
+  lowers log mean absolute error by 9.2% in 2023 and 9.7% in 2024, although
+  land transport and the smallest shipments are exceptions. Thresholds at the
+  99th percentile of 2023 residuals, set within a fallback hierarchy of
+  comparable groups, list 40,019 declarations from 2024 (1.1%), and the
+  monthly share rose from 0.9% to 1.4%. An Airflow workflow updates one source
+  month, refreshes the benchmarks, scores the month with the frozen model and
+  publishes a verified release to a Streamlit query application; a repeated
+  input skips all Spark work. The results are descriptive and predictive,
+  meant to help trade and logistics analysts decide which declarations to
+  examine, not to establish causes or detect fraud.
+format:
+  html:
+    toc: true
+    comments: false
+    include-in-header:
+      text: |
+        <style>
+        /* Keep the exported article usable on narrow screens. */
+        main a,
+        main p code,
+        main li code {
+          overflow-wrap: anywhere;
+        }
+
+        main figure,
+        main .cell-output-display,
+        main .quarto-figure {
+          max-width: 100%;
+        }
+
+        main img {
+          max-width: 100%;
+          height: auto;
+        }
+
+        main mjx-container[display="true"] {
+          display: block;
+          width: 100%;
+          max-width: 100%;
+          overflow-x: auto;
+          overflow-y: hidden;
+        }
+
+        main .quarto-float-tbl {
+          max-width: 100%;
+          overflow-x: auto;
+        }
+
+        main .math.display,
+        main .math.display > mjx-container {
+          display: block;
+          max-width: 100%;
+          overflow-x: auto;
+          overflow-y: hidden;
+        }
+
+        /* Captions are smaller than the 17px article body. */
+        main figcaption,
+        main .table-caption,
+        main table caption {
+          font-size: 15px;
+        }
+
+        /* Three-line table style: outer rules plus the existing header rule. */
+        main table {
+          border-top: 1px solid currentColor;
+          border-bottom: 1px solid currentColor;
+        }
+
+        main .abstract p + p {
+          margin-top: 0.8em;
+        }
+
+        /* Traditional serif typography for the article and its headings. */
+        body,
+        #title-block-header,
+        main,
+        main h1,
+        main h2,
+        main h3,
+        main h4,
+        main h5,
+        main h6 {
+          font-family: "Times New Roman", Times, serif;
+        }
+
+        /* Put the abstract label on its own centered line. */
+        main .abstract .block-title {
+          display: block;
+          text-align: center;
+          margin-bottom: 0.6em;
+        }
+        </style>
+  typst:
+    toc: true
+    mainfont: Times New Roman
+    fontsize: 11pt
+    include-in-header:
+      text: |2
+
+
+        #let article(
+          title: none,
+          subtitle: none,
+          authors: none,
+          date: none,
+          abstract: none,
+          abstract-title: none,
+          cols: 1,
+          lang: "en",
+          region: "US",
+          font: "Times New Roman",
+          fontsize: 11pt,
+          title-size: 1.5em,
+          subtitle-size: 1.25em,
+          heading-family: "Times New Roman",
+          heading-weight: "bold",
+          heading-style: "normal",
+          heading-color: black,
+          heading-line-height: 0.65em,
+          sectionnumbering: none,
+          toc: false,
+          toc_title: none,
+          toc_depth: none,
+          toc_indent: 1.5em,
+          doc,
+        ) = {
+          set par(justify: true)
+          set text(lang: lang,
+                   region: region,
+                   font: font,
+                   size: fontsize)
+          set heading(numbering: sectionnumbering)
+          if title != none {
+            align(center)[#block(inset: 2em)[
+              #set par(leading: heading-line-height)
+              #if (heading-family != none or heading-weight != "bold" or heading-style != "normal"
+                   or heading-color != black) {
+                set text(font: heading-family, weight: heading-weight, style: heading-style, fill: heading-color)
+                text(size: title-size)[#title]
+                if subtitle != none {
+                  parbreak()
+                  text(size: subtitle-size)[#subtitle]
+                }
+              } else {
+                text(weight: "bold", size: title-size)[#title]
+                if subtitle != none {
+                  parbreak()
+                  text(weight: "bold", size: subtitle-size)[#subtitle]
+                }
+              }
+            ]]
+          }
+
+          if authors != none {
+            let count = authors.len()
+            let ncols = calc.min(count, 4)
+            grid(
+              columns: (1fr,) * ncols,
+              row-gutter: 1.5em,
+              ..authors.map(author =>
+                  align(center)[
+                    #author.name \
+                    #author.affiliation \
+                    #author.email
+                  ]
+              )
+            )
+          }
+
+          if date != none {
+            align(center)[#block(inset: 1em)[
+              #date
+            ]]
+          }
+
+          if abstract != none {
+            block(inset: 2em)[
+            #align(center)[#text(weight: "semibold")[#abstract-title]]
+            #v(0.6em)
+            #abstract
+            ]
+          }
+
+          if toc {
+            let title = if toc_title == none {
+              auto
+            } else {
+              toc_title
+            }
+            block(above: 0em, below: 2em)[
+            #outline(
+              title: toc_title,
+              depth: toc_depth,
+              indent: toc_indent
+            );
+            ]
+          }
+
+          if cols == 1 {
+            doc
+          } else {
+            columns(cols, doc)
+          }
+        }
+
+        #set table(
+          inset: 6pt,
+          stroke: none
+        )
+
+        #set bibliography(title: none)
+        #show heading: set text(font: "Times New Roman")
+        #show figure.caption: set text(size: 10pt)
+        #show table: it => block(
+          stroke: (top: 0.6pt, bottom: 0.6pt),
+          inset: (top: 2pt, bottom: 2pt),
+          it,
+        )
+lang: en
+jupyter: python3
+execute:
+  echo: false
+  error: false
+bibliography: references.bib
+---
+
+## Introduction {#sec-intro}
+
+### Research Context and Motivation
+
+Freight is part of the delivered cost of imports. Its importance depends on the goods being moved and how they travel. Hummels documents different long-run patterns in air and ocean shipping costs, illustrating why a single average can hide meaningful differences across modes [@hummels2007transportation]. Even the same dollar charge has different implications across declarations. It absorbs a larger share of cargo value when the goods are worth less and represents a higher cost per kilogram when the cargo is lighter. Product, origin, transport mode and point of entry give additional context for deciding which records can be compared.
+
+Colombia's import microdata link reported freight with cargo value, weight and the circumstances of each declaration [@dane2025impo]. The study covers 2012 through 2024, spanning several years before the pandemic-era disruption, the disruption itself and the subsequent adjustment in freight rates [@pulidopescador2024domestic]. This coverage lets us compare periods and trade groups on a common basis. It also lets us test whether a model fitted to earlier declarations predicts freight on later records, when both shipping conditions and the composition of imports may have changed.
+
+### Related Literature and Research Positioning
+
+Graziano and Tian use Colombian product-level import data and local mobility measures to study disruptions at exporting cities, ports and importing cities. They find that import quantities fell at the onset of the pandemic and that higher shipping costs and foreign export prices contributed to the later recovery in import values [@graziano2023trade]. Pulido uses a quantitative trade model to estimate how the 2020 to 2023 disruption in container freight rates affected Colombian welfare through domestic and international trade links [@pulidopescador2024domestic]. These studies motivate tracking freight alongside cargo value and physical weight, and examining how the relationship varies by where and how goods enter Colombia.
+
+We study descriptive burdens and prediction at the declaration level. For review, we follow the idea of contextual anomalies, which are judged relative to observations with relevant shared characteristics [@chandola2009anomaly]. We estimate expected freight from declared cargo and logistics features, then compare positive prediction residuals with thresholds from supported groups. The selected comparison group and its calibration sample size give a reviewer an explanation for each listing and a basis for investigating the charge.
+
+### Research Questions and Contributions
+
+1. **RQ1.** How does freight burden vary over time and across products, origins, transport modes and entry points?
+2. **RQ2.** How much does adding logistics features improve prediction on later declarations beyond a baseline using cargo value and weight?
+3. **RQ3.** How can residual thresholds for comparable declarations prioritize cases for manual review and record the basis for each listing?
+
+The empirical contribution is a set of comparable freight benchmarks, a forward-in-time comparison of the two models and a review list with explicit thresholds and group support. The engineering contribution is an executed workflow that preserves the link to each source file. The saved reconciliation and Spark logs document how the study data were prepared, and the tested monthly update shows how the workflow processes a source month and refreshes the outputs used by the query application.
+
+## Data and Computational Methods {#sec-data}
+
+### Data Source and Study Coverage
+
+The input is the DSAN 6000 course S3 copy of the Colombian import microdata published by the Departamento Administrativo Nacional de Estadística (DANE). DANE compiles the statistics from import declarations supplied by Colombia's tax and customs authority, DIAN [@dane2025impo; @jacobs2026colombia]. The study manifest covers January 2012 through December 2024 with one CSV for each of 156 source months and 9.86 GB in total. It records the object key, size, last-modified time and ETag. The ingest keeps the source URI on each row, so a record can be traced back to its input file. [Source manifest](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/impo_manifest.csv).
+
+One row represents a record in the import declaration data. A physical shipment can span several records. The analysis uses declared freight and free-on-board (FOB) value in US dollars, net weight in kilograms, the two-digit tariff chapter (HS2), country of origin and country of dispatch, mode of transport and entry point. The source folder gives the year and month for file tracking and storage. For time-based analysis we parse the record's `FECH` field, which DANE defines as the processing date and the course files supply as `YYMM`. [DANE field definition](https://microdatos.dane.gov.co/index.php/catalog/473/variable/F10/V384?name=FECH) and [project data dictionary](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/docs/DATA_DICTIONARY.md).
+
+### Data Quality, Reconciliation, and Sample Definition
+
+Spark reads each file using the detected header and delimiter. The parser normalizes decimal commas, converts missing-value sentinels and unparseable numeric values to null, and recovers HS2 by restoring leading zeros to tariff codes before taking their first two digits. It retains well-formed records with flags for three conditions. A required measurement (freight, FOB or weight) can be missing or nonpositive, the processing month can be missing or outside the range of 1 to 12, and reported freight can be at or below the USD 0.04 placeholder cutoff. The flags can overlap.
+
+For reconciliation, a permissive read applies the same numeric conversion to the CSVs and identifies the malformed records excluded during ingest. The audit compares counts and FOB totals by source month. The original totals agree in 155 of 156 months within the FOB tolerance. May 2022 contains five malformed records with USD 157,622 in parsed FOB. After accounting for these records, the curated data match the well-formed record count exactly and the FOB total within a relative tolerance of $10^{-9}$ in all 156 months. [Monthly reconciliation](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/reconciliation.csv).
+
+The shared `eligible()` filter requires a processing year between 2012 and 2024, a processing month between 1 and 12, and strictly positive freight, FOB and net weight. A positive freight amount at or below USD 0.04 can still qualify, and records with missing categorical fields can qualify as well. The freight summaries therefore describe the positive-value sample in @tbl-declarations and can reflect small reported charges flagged as possible placeholders. About 99.66% of curated records meet the sample definition. [Eligibility code](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/common/sample.py) and [monthly quality counts](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/quality_by_month.csv).
+
+```{python}
+#| include: false
+
+import json
+import os
+from csv import DictReader
+from pathlib import Path
+
+results_dir = Path(os.environ["QUARTO_PROJECT_ROOT"]).parent / "results"
+pipeline_dir = results_dir / "pipeline"
+clean_run = json.loads((pipeline_dir / "full_clean_run.json").read_text(encoding="utf-8"))
+benchmark_run = json.loads(
+    (results_dir / "benchmark" / "run_summary.json").read_text(encoding="utf-8")
+)
+
+
+def read_pipeline_csv(filename):
+    with (pipeline_dir / filename).open(encoding="utf-8", newline="") as handle:
+        return list(DictReader(handle))
+
+
+quality_counts = clean_run["quality_counts"]
+executors = {row["executor_id"]: row for row in read_pipeline_csv("executor_evidence.csv")}
+for executor in executors.values():
+    executor["successful_tasks"] = int(executor["tasks"]) - int(executor["failed_tasks"])
+
+storage_queries = {row["storage"]: row for row in read_pipeline_csv("storage_benchmark.csv")}
+```
+
+| Stage or quality flag | Records |
+| --- | ---: |
+| Raw records | `{python} f"{clean_run['raw_rows']:,}"` |
+| Curated records | `{python} f"{clean_run['rows']:,}"` |
+| Eligible records | `{python} f"{benchmark_run['eligible_rows']:,}"` |
+| Missing or nonpositive measurement | `{python} f"{quality_counts['flag_nonpositive_value']:,}"` |
+| Invalid processing month | `{python} f"{quality_counts['flag_invalid_month']:,}"` |
+| Freight at or below USD 0.04 | `{python} f"{quality_counts['flag_placeholder_freight']:,}"` |
+
+: Declaration counts and quality flags in the main pipeline run. {#tbl-declarations}
+
+### Analytical Measures {#sec-measures}
+
+The benchmarks use three measures for the eligible records in each period or comparison group. Monthly and annual summaries use the processing month and year derived from `FECH`.
+
+- **Aggregate freight burden** is total freight divided by total FOB, reported as a percentage. It equals the mean of the record-level freight-to-FOB ratios weighted by each record's share of total FOB. It measures freight per dollar of imported goods across the group.
+- **Freight per kilogram** is total freight divided by total net weight and is reported in USD/kg. Each record's freight per kilogram contributes in proportion to its share of the group's weight.
+- **Median record burden** is the approximate median of the individual freight-to-FOB ratios, reported as a percentage. Each declaration enters the distribution once, which makes the median a measure of the typical record. Spark's `percentile_approx` uses a quantile of 0.5 and an accuracy parameter of 10,000 [@spark2025percentile].
+
+The ratio of sums describes the burden across the value or mass of a group's trade. By giving each declaration equal weight, the record median can move differently when high-value cargo accounts for a large share of the group's FOB. [Metric definitions in code](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/benchmark/metrics.py).
+
+### Distributed Execution
+
+The main pipeline ran on an EC2 standalone cluster with one Spark master and two workers, using Spark 3.5.7 and Java 17. Each worker offered two cores and a 4 GiB allocation. Each application used one executor per worker with two cores and a 3 GiB heap. The master manages the cluster resources and the executors run tasks from the application [@spark2025standalone]. During ingest those tasks scan and normalize the source files and write the Parquet partitions. Subsequent applications read the partitions for benchmarks, model training and review scoring.
+
+Both ingest executors completed work, as shown in @tbl-ingest-executors. A task attempt is a logged execution of a task, and a retry creates another attempt. The integrated run on November 29 and 30 records successful work on both workers across the benchmark, modeling, review and monthly update applications. The December 5 annual-group analysis has its own execution record. [Ingest evidence](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/executor_evidence.csv), [pipeline audit](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/incremental/full_pipeline_run.json) and [annual-group provenance](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/docs/ANNUAL_GROUPS.md).
+
+| Executor | Attempts | Successful | Unsuccessful |
+| --- | ---: | ---: | ---: |
+| 0 | `{python} f"{int(executors['0']['tasks']):,}"` | `{python} f"{int(executors['0']['successful_tasks']):,}"` | `{python} f"{int(executors['0']['failed_tasks']):,}"` |
+| 1 | `{python} f"{int(executors['1']['tasks']):,}"` | `{python} f"{int(executors['1']['successful_tasks']):,}"` | `{python} f"{int(executors['1']['failed_tasks']):,}"` |
+
+: Spark task attempts recorded for the two ingest executors. {#tbl-ingest-executors}
+
+### Partitioned Storage and Query Performance
+
+The pipeline writes Zstandard-compressed Parquet partitioned by source year and month. This layout gives the monthly update a unit of replacement and lets queries filter on the relevant partitions. Parquet stores column data together, so Spark can read the required columns for an aggregation [@spark2025parquet]. The full curated history occupies about 485 MB in the run audit. That storage total reflects the selected columns, parsed data types and compression. [Clean-run audit](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/full_clean_run.json).
+
+The freight-burden benchmark uses the source-year partition key, declared freight and FOB to calculate one ratio for the January, February and March 2024 source files. Spark uses the same aggregation for the CSV and Parquet inputs, and the benchmark checks that the returned ratios agree within its numerical tolerance. @tbl-storage-comparison reports elapsed time from query execution through collection of the result, after Spark constructs the input DataFrames. Executor input bytes measure reads recorded in Spark's task metrics. Driver-side file listing and header reads sit outside that byte count.
+
+Parquet cut observed query time from 18.92 to 2.53 seconds and read roughly one thirtieth as many input bytes. The result describes this aggregation on three source months and an already materialized Parquet dataset. Measuring the cost of a full refresh would also require timing the conversion and write. [Benchmark results](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/storage_benchmark.csv) and [query implementation](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/pipeline/storage_benchmark.py).
+
+| Format | Query seconds | Executor input bytes |
+| --- | ---: | ---: |
+| CSV | `{python} f"{float(storage_queries['csv']['seconds']):.2f}"` | `{python} f"{int(storage_queries['csv']['bytes_read']):,}"` |
+| Parquet | `{python} f"{float(storage_queries['parquet']['seconds']):.2f}"` | `{python} f"{int(storage_queries['parquet']['bytes_read']):,}"` |
+
+: CSV and Parquet query measurements for the January through March 2024 source months. {#tbl-storage-comparison}
+
+## Exploratory Data Analysis {#sec-eda}
+
+### Freight Distribution
+
+The declared freight charges are highly skewed to the right: many records have small amounts, but there are also a few observations with high values, with a long right tail. The median freight charge at the record level for the whole period is USD 37.41. A logarithmic horizontal axis better shows the distribution across orders of magnitude, and provides exploratory support for considering freight with a logarithmic transformation (@fig-freight-distribution-en). The lower end also includes small positive amounts with the placeholder-freight quality flag.
+
+![Distribution of declared freight charges on a logarithmic horizontal axis.](figures/fig1_freight_distribution.png){#fig-freight-distribution-en fig-alt="Histogram of declared freight charges with a logarithmic horizontal axis and a vertical line marking the median."}
+
+### Freight, Cargo Value, and Weight
+
+Freight has a strong positive relationship with the value and weight of the cargo. The correlation between base-10 logarithms of freight and FOB value is 0.861 for the positive-value sample; the correlation between the base-10 logarithms of freight and net weight is 0.826. The freight usually increases with the value or weight, but there are still large differences between records of the same size (@fig-scale-relationships-en).
+
+![Freight charges in relation to FOB value and net weight.](figures/fig6_scale_relationship.png){#fig-scale-relationships-en fig-alt="Relationships between freight charges, FOB value, and net weight on logarithmic scales."}
+
+For example, in the FOB bin of around USD 2,512–3,162, the 90th percentile of freight is about 24.1 times the 10th percentile. This bin has a base-10 logarithmic width of 0.1 and contains approximately 1.3 million records. It shows the variation of freight charges even for records with similar cargo values.
+
+Size variables are a basis for comparing the records; however, goods of similar value can differ in weight, product characteristics and logistics conditions. Correlations in this chapter are calculated using base-10 logarithms; @sec-model describes the transformations used in the prediction models.
+
+### Trade-Channel Support and Analytical Implications
+
+This section defines a trade channel as a combination of country of origin, entry point and mode of transport and counts its records by declaration year to explore the sample available for full comparisons. The common sample contains 25,641 channel-year observations with a median of 18 records per channel-year observation. Of these combinations, 56.1% have fewer than 30 records (@fig-channel-support-en).
+
+![Sample support across trade channel–year combinations.](figures/fig8_channel_support.png){#fig-channel-support-en fig-alt="Distribution and concentration of records across origin-country, entry-code, and transport-mode combinations within each year."}
+
+While these low frequency combinations represent more than half of all observed combinations, they represent only about 0.23 percent of records and 0.90 percent of total FOB value. In contrast, combinations with at least 1,000 records represent about 95.4% of the declarations. With many low frequency channels and a smaller number of channels containing most of the records, detailed comparisons need to consider both sample support and trade scale. Fluctuations in sparse combinations should not be given the same weight as changes affecting most trade activity.
+
+## Temporal and Cross-Group Variation in Freight Burden {#sec-benchmark}
+
+### Comparison Design
+
+This chapter addresses RQ1: how does aggregate freight burden evolve over time, do these changes persist when part of trade composition is held constant, and do national trends hide different trajectories across trade groups?
+
+Changes in aggregate freight burden may be due to changes in burdens within groups, and changes in product and transport mode compositions. Hummels’ discussion of transport-cost measurement illustrates how transport costs observed in trade data depend on trade composition and cargo value-to-weight ratios [@hummels2007transportation]. We therefore compare observed aggregate freight burden with fixed-weight results to see if the main temporal pattern remains under a specified composition adjustment.
+
+The three freight measures defined in @sec-measures are used in this chapter and aggregated annually and monthly by declaration date. The group comparisons are made for four dimensions: HS2 product chapter, origin country, transport mode and entry point. Major groups are chosen by total FOB value over the full period and the comparison groups are constant over the years. They are thus retrospective descriptive comparisons. For each group, the denominator for the FOB share is the total FOB value in the common sample for that year. The product names, and the origin-country and transport-mode labels come from official classifications and data dictionaries [@wco2022hs; @daneimpoorigin; @daneimpomode].
+
+We only show annual group burdens for group-year combinations with at least 30 eligible records. It is not a statistical significance criterion. The chapter discusses heterogeneity and changes in freight burden but does not identify causal effects of specific external shocks. The annual statistics have been checked for consistency with the main analysis. Input versions, processing records and reconciliation results are stored in the repository’s [input provenance](https://github.com/yg452-cloud/dsan6000-final-project/blob/main/results/annual_groups/input_provenance.json) and [validation results](https://github.com/yg452-cloud/dsan6000-final-project/blob/main/results/annual_groups/validation.json).
+
+### Long-Term Trends in Freight Burden
+
+The aggregate freight burden was 4.90% in 2012 and remained largely between 4.36% and 4.52% in 2013-2019. It climbed to 5.19% in 2020, 7.57% in 2021 and a yearly high of 8.44% in 2022. This is up about 3.94 percentage points, or 87.5%, from 4.50% in 2019.
+
+The aggregate freight burden decreased to 5.37% in 2023, but increased again to 5.93% in 2024, still about 1.43 percentage points higher than in 2019. The long-term series displays a decline following a sharp increase and a subsequent rise, rather than a persistent return to its previous level (@fig-temporal-patterns-en).
+
+![Annual and monthly patterns in freight measures.](figures/ch34_04_temporal_patterns.png){#fig-temporal-patterns-en fig-alt="Annual aggregate freight burden, monthly aggregate freight burden, annual freight per kilogram, and annual median record burden. The monthly panel includes the 2019 annual burden as a reference."}
+
+Looking at the monthly series, there is variation in magnitude and timing that is masked by annual aggregation. The aggregate burden reached about 10.02 percent in January 2022, more than twice the annual level in 2019. It generally declined thereafter, with some months close to the earlier level by late 2023, but it rose again in mid-2024, to about 6.98% in August.
+
+The other measures provide supporting evidence for this. Freight per kilogram increased from about USD 0.0597 to USD 0.1701 from 2019 to 2022, an increase of about 184.9%. The median record burden grew from 2.86% to 5.80%, approximately doubling (@tbl-freight-measures-en). The parallel increases in the aggregate burden and the median indicate that both the value-weighted aggregate measure and the center of the distribution of record-level data changed. The bigger rise in freight per kilogram indicates that changes measured against weight and value are not identical.
+
+| Measure | 2019 | 2022 | 2024 |
+|:--|--:|--:|--:|
+| Aggregate freight burden | 4.50% | 8.44% | 5.93% |
+| Freight per kilogram (USD/kg) | 0.0597 | 0.1701 | 0.0871 |
+| Median record burden | 2.86% | 5.80% | 4.12% |
+
+: Freight measures in selected declaration years. {#tbl-freight-measures-en}
+
+All three measures in 2024 were below their 2022 levels but above 2019. Their common direction is in line with the descriptive conclusion that the freight burden had not returned to its reference year level.
+
+### Composition Adjustment Using a Fixed Basket
+
+The fixed basket is from 2019, prior to the pronounced increase in aggregate burden and near the end of the preceding relatively stable period. The basket consists of HS2 product chapter × transport mode combinations. It holds the base-year FOB weight fixed for each combo, but allows within-group burden to vary year to year.
+
+Let $F_{g,t}$ and $V_{g,t}$ denote the total freight and total FOB value, respectively, for a given HS2-by-mode combination $g$ in year $t$. Chapter 2 defines the burden within the group:
+
+$$
+b_{g,t}=\frac{F_{g,t}}{V_{g,t}}.
+$$
+
+Let $G_{2019}$ denote the set of eligible base-year combinations. The base-year weight is:
+
+$$
+w_{g,2019}
+=
+\frac{V_{g,2019}}
+{\sum_{h\in G_{2019}}V_{h,2019}}.
+$$
+
+Let $G_t\subseteq G_{2019}$ denote the base-year combinations with valid data in the target year. Fixed-basket burden and base-year weight coverage are, respectively:
+
+$$
+B_t^{\mathrm{fixed}}
+=
+\frac{\sum_{g\in G_t}w_{g,2019}b_{g,t}}
+{\sum_{g\in G_t}w_{g,2019}},
+\qquad
+C_t=\sum_{g\in G_t}w_{g,2019}.
+$$
+
+If a base-year combination is not present in the target year, the calculation renormalizes the base year weights to the valid data combinations instead of setting the missing burden to zero. Coverage of base-year FOB weights is about 99.84 percent for the period of study, on a minimum annual basis. It does not measure coverage of all records or trade value for the target year, but rather the percentage of base year weights that are available for comparison in that year.
+
+![Actual and fixed-basket freight burden, using 2019 HS2-by-mode FOB weights.](figures/current_burden_trend.png){#fig-fixed-basket-en fig-alt="Actual aggregate burden and burden calculated with fixed 2019 HS2-by-transport-mode FOB weights, renormalized over available base-year groups."}
+
+The aggregate freight burdens in the fixed-basket and observed cases follow similar time paths (@fig-fixed-basket-en). In 2022, they were 8.62% and 8.44% respectively, so the fixed-basket burden was about 0.18 percentage points higher. In 2024 these were 5.89% and 5.93%, respectively, so the fixed-basket burden was about 0.04 percentage points lower (@tbl-fixed-basket-en).
+
+| Year | Actual burden | Fixed-basket burden | Difference (pp) |
+|--:|--:|--:|--:|
+| 2019 | 4.50% | 4.50% | 0.00 |
+| 2022 | 8.44% | 8.62% | +0.18 |
+| 2024 | 5.93% | 5.89% | −0.04 |
+
+: Actual and fixed-basket freight burden in selected years. Difference = fixed basket minus actual, in percentage points (pp), calculated before rounding. {#tbl-fixed-basket-en}
+
+Fixing the FOB weights of HS2-by-mode combinations does not eliminate the sharp increase in 2021-2022 and subsequent changes. But there are still changes possible within these combinations regarding the detailed products, origin, routes, and value-weight composition. What is implied is that the result is best viewed as a robustness comparison under some specific trade-composition adjustment, and not a pure transport-price index or a full decomposition of composition effects.
+
+### Annual Trajectories by Product and Country of Origin
+
+The size of burden increases and subsequent declines differs across major product groups. @fig-product-trajectories-en shows annual burdens and FOB shares to compare within-group changes with changes in import composition.
+
+![Annual freight burden and FOB shares for major HS2 chapters.](figures/annual_groups_hs2.png){#fig-product-trajectories-en fig-alt="Annual aggregate freight burden and shares of total eligible annual FOB for major HS2 chapters, with burden shown for group-years containing at least 30 records."}
+
+The burden of machinery (HS84) increased from 3.22% in 2019 to 7.12% in 2022, then fell to 4.45% in 2024. Electrical equipment (HS85) and vehicles (HS87) followed a similar trajectory and were above their 2019 level in 2024. For mineral fuels (HS27), burden was ~3.43% in 2019 and 2022, then jumped to 5.11% in 2024. However, pharmaceuticals (HS30) moved closer to the base year level.
+
+Within group burdens and trade shares can also move out of sync. The FOB share of HS27 grew from 7.78% to 9.86% between 2019 and 2022, while its burden remained nearly unchanged. HS84's share declined to 10.47% from 11.64% but its burden rose substantially. This complements the fixed-basket analysis: aggregate trends are a function of weights and burdens.
+
+Differences across origins also show that national trends do not tell the whole story of major trade partners (@fig-origin-trajectories-en). China’s burden rose from 4.30% in 2019 to 12.78% in 2022 and then dropped to 7.61% in 2024. That variation is relevant to a large share of imports, as China also accounted for 24.72% of FOB value in 2024.
+
+![Annual freight burden and FOB shares for major origin countries.](figures/annual_groups_origin_country.png){#fig-origin-trajectories-en fig-alt="Annual aggregate freight burden and shares of total eligible annual FOB for major origin countries, with burden shown for group-years containing at least 30 records."}
+
+For US-origin records, the burden was roughly 4.86% in 2019 and 2022, before increasing to 5.65% in 2024. Brazil had a steep rise and then a decline, and Mexico returned to a level near its base year. These annual comparisons show differences which would be hidden by a burden for the whole period.
+
+### Annual Trajectories by Transport Mode and Entry Point
+
+The burden changes are bigger for maritime and land transport compared to air transport across the selected years (@fig-mode-trajectories-en). Maritime burden increased from 5.01% in 2019 to 9.52% in 2022, but decreased to 6.58% in 2024. Air transport recorded 3.60%, 4.69% and 3.91%, respectively, with its 2024 burden closer to its reference year level.
+
+![Annual freight burden and FOB shares for major transport modes; shares use all modes as the denominator.](figures/annual_groups_transport_mode.png){#fig-mode-trajectories-en fig-alt="Annual burden and shares of total eligible annual FOB for maritime, land, and air transport. Other modes are omitted from the display but retained in the share denominator. Sparse or absent burdens appear as gaps."}
+
+In 2024, maritime transport accounted for about 68.61% of FOB value, with land and air accounting for nearly all the remainder. The figure shows these three major modes, but the share denominator consists of all modes.
+
+Comparisons differ by measure as well. For the whole period, maritime and air transport had aggregate burdens of about 5.95% and 3.87%, respectively, but freight per kilogram of about USD 0.067 and USD 3.345, resulting in a lower burden relative to cargo value, but higher freight relative to weight for air freight. The difference supports the simultaneous consideration of value, weight and transport mode when comparing records.
+
+Entry-point comparisons show spatial variations underlying the national trend (@fig-entry-trajectories-en). BUN’s burden increased from 5.43% in 2019 to 12.75% in 2022, and then decreased to 7.89% in 2024. CTG went from 4.45% to 8.23% then fell to 5.31%. Combined, these entry points represented over half of the FOB value in the 2024 common sample.
+
+![Annual freight burden and FOB shares for major entry codes.](figures/annual_groups_entry_code.png){#fig-entry-trajectories-en fig-alt="Annual aggregate freight burden and shares of total eligible annual FOB for major entry codes, with burden shown for group-years containing at least 30 records."}
+
+Other entry points have followed different paths: BOG is lower after a rise in 2022; SMR is more burdensome in 2024 than in 2019 or 2022 and BAQ is still relatively high. Because entry points deal with different products, origins and modes, these results reflect the burden under the observed trade mix and not the efficiency of entry points adjusted for those characteristics.
+
+Our results for RQ1 together indicate that the increase in aggregate freight burden during 2021-2022 and changes thereafter persist when FOB weights are fixed across product-by-mode combinations, but that the trajectories differ across trade groups. A national benchmark describes the import-cost environment but this is not enough to compare individual declarations. In the next chapter we investigate if adding value, weight, product characteristics and logistics features can improve the prediction of freight in later periods.
+
+## Out-of-Time Prediction of Freight Costs {#sec-model}
+
+```{python}
+#| include: false
+
+import pandas as pd
+
+model_dir = results_dir / "modeling"
+review_dir = results_dir / "review"
+
+
+def model_errors(split, table="overall", key=None):
+    """Error table for one split, one row per group, with baseline and logistics side by side."""
+    frame = pd.read_csv(model_dir / f"errors_{split}_{table}.csv", dtype={"hs2": str})
+    if key is None:
+        return frame.set_index("model")
+    wide = frame.pivot(index=key, columns="model", values=["records", "log_mae", "log_rmse"])
+    wide.columns = [f"{metric}_{model}" for metric, model in wide.columns]
+    wide["records"] = wide.pop("records_baseline").astype(int)
+    wide = wide.drop(columns="records_logistics")
+    wide["mae_gain"] = wide.log_mae_baseline - wide.log_mae_logistics
+    return wide
+
+
+def relative_gain(frame, metric):
+    return 100 * (1 - frame.loc["logistics", metric] / frame.loc["baseline", metric])
+
+
+splits = pd.read_csv(model_dir / "split_records.csv").set_index("split")
+overall = {split: model_errors(split) for split in ("validation", "holdout")}
+by_month = {split: model_errors(split, "month", "fech_month") for split in overall}
+by_size = {split: model_errors(split, "size", "size_bucket") for split in overall}
+by_mode = {split: model_errors(split, "transport_mode", "transport_mode") for split in overall}
+by_sparse = {split: model_errors(split, "sparse_channel", "sparse_channel") for split in overall}
+by_hs2 = {split: model_errors(split, "hs2", "hs2") for split in overall}
+hs2_worse = {split: frame[frame.mae_gain <= 0] for split, frame in by_hs2.items()}
+holdout_records = int(overall["holdout"].loc["baseline", "records"])
+```
+
+The prediction models estimate declared freight for the eligible records defined in @sec-data. Both use the target `log1p(freight_usd)`. The **baseline** model uses only the size of the cargo: `log1p` of FOB value and of net weight. The **logistics** model adds six categorical descriptors of the trade channel: HS2 chapter, country of origin, country of dispatch, transport mode, entry point and processing month. The comparison asks how much the channel adds once value and weight are known (RQ2).
+
+### Model Specification and Temporal Evaluation
+
+Both models are Spark MLlib pipelines. Each categorical column passes through `StringIndexer` and `OneHotEncoder`, and `VectorAssembler` joins the encoded columns with the numeric features [@spark2025features]. A `LinearRegression` stage then fits the coefficients [@spark2025regression]. Spark parameterizes the penalty as an elastic net [@zou2005elastic]. We set the mixing parameter to zero, which gives a pure L2 (ridge) penalty [@hoerl1970ridge], with a small strength of 10^-4^ and at most 100 iterations. The penalty serves a numerical purpose rather than feature selection. Each encoder reserves its dropped column for unseen categories, so the columns of every categorical variable sum to one and are collinear with the intercept. The settings are in [`configs/modeling.yaml`](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/configs/modeling.yaml) and the pipeline is in [`src/colombia_impo/modeling/`](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/modeling/features.py).
+
+The split follows the processing year derived from `FECH` (@tbl-model-splits). Indexers, encoders and coefficients are fitted on 2022 records only. A category that first appears in 2023 or 2024 maps to the reserved unknown index, whose encoded vector is all zeros, so its prediction relies on the remaining features. The inputs exclude freight and every field derived from it, such as CIF value. We compared the two feature sets on 2023 and report 2024 as a later evaluation year. A forward-in-time split of this kind mimics how a model trained on past declarations would be used on new ones [@tashman2000outofsample]. The 2024 results have already been viewed during the project, so 2024 is not an untouched holdout and cannot be used for further tuning.
+
+| Split | Processing year | Eligible records |
+| --- | --- | ---: |
+| Training | 2022 | `{python} f"{splits.loc['train', 'records']:,}"` |
+| Validation | 2023 | `{python} f"{splits.loc['validation', 'records']:,}"` |
+| Evaluation | 2024 | `{python} f"{splits.loc['holdout', 'records']:,}"` |
+
+: Temporal split of the eligible records used by both models. {#tbl-model-splits}
+
+We report the mean absolute error (log MAE) and root mean squared error (log RMSE) of the residual `log1p(freight) − prediction` [@hyndman2006accuracy]. Both are measured on the `log1p` scale. They are not accuracy rates, dollar errors or percentage errors, and the dollar gap behind a given log error depends on the freight level. RMSE weights large residuals more heavily than MAE.
+
+### Aggregate Predictive Performance
+
+@tbl-model-overall compares the two models on identical records in each year. In 2023 the logistics features reduced log MAE by `{python} f"{relative_gain(overall['validation'], 'log_mae'):.1f}"`% and log RMSE by `{python} f"{relative_gain(overall['validation'], 'log_rmse'):.1f}"`%. In 2024 the reductions were `{python} f"{relative_gain(overall['holdout'], 'log_mae'):.1f}"`% and `{python} f"{relative_gain(overall['holdout'], 'log_rmse'):.1f}"`%. Both models had slightly larger errors in 2024 than in 2023, which is consistent with a second year between training and evaluation, but the gap between them did not shrink.
+
+| Year | Model | Log MAE | Log RMSE |
+| --- | --- | ---: | ---: |
+| 2023 | Baseline | `{python} f"{overall['validation'].loc['baseline', 'log_mae']:.3f}"` | `{python} f"{overall['validation'].loc['baseline', 'log_rmse']:.3f}"` |
+| 2023 | Logistics | `{python} f"{overall['validation'].loc['logistics', 'log_mae']:.3f}"` | `{python} f"{overall['validation'].loc['logistics', 'log_rmse']:.3f}"` |
+| 2024 | Baseline | `{python} f"{overall['holdout'].loc['baseline', 'log_mae']:.3f}"` | `{python} f"{overall['holdout'].loc['baseline', 'log_rmse']:.3f}"` |
+| 2024 | Logistics | `{python} f"{overall['holdout'].loc['logistics', 'log_mae']:.3f}"` | `{python} f"{overall['holdout'].loc['logistics', 'log_rmse']:.3f}"` |
+
+: Prediction errors on the `log1p` scale for the 2023 validation and 2024 evaluation years. {#tbl-model-overall}
+
+![Log MAE and log RMSE of the two models in 2023 (validation) and 2024 (holdout).](figures/current_model_errors.png){#fig-model-errors fig-alt="Grouped bars show lower log MAE and log RMSE for the logistics model than for the baseline in both 2023 and 2024."}
+
+The gain is consistent but modest. Cargo value and weight leave substantial prediction error, and the channel descriptors remove about a tenth of the remaining absolute error. Log RMSE remains above one in both years, which matters for the review rule in @sec-review. [Validation errors](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/modeling/errors_validation_overall.csv) and [2024 errors](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/modeling/errors_holdout_overall.csv).
+
+### Heterogeneity and Interpretation of Predictive Performance
+
+The saved subgroup tables show where the gain holds and where it fails. The differences below are log MAE differences, baseline minus logistics, so a positive value favors the logistics model.
+
+- **Month.** The gain was positive in every month of both years. In 2024 it rose from `{python} f"{by_month['holdout'].mae_gain.iloc[0]:.3f}"` in January to `{python} f"{by_month['holdout'].mae_gain.max():.3f}"` in November. In 2023 it was smallest from July to October. The errors did not grow steadily with distance from the training year, and the tables cannot separate seasonal composition from changes in freight conditions.
+- **Shipment size.** Size buckets are FOB deciles computed within each evaluation year. The largest gains were in the middle deciles. The logistics model was slightly worse in the smallest 2024 decile (`{python} f"{by_size['holdout'].loc[1, 'log_mae_logistics']:.3f}"` against `{python} f"{by_size['holdout'].loc[1, 'log_mae_baseline']:.3f}"`) and in the largest 2023 decile.
+- **Transport mode.** Maritime and air shipments gained `{python} f"{by_mode['holdout'].loc[1, 'mae_gain']:.3f}"` and `{python} f"{by_mode['holdout'].loc[4, 'mae_gain']:.3f}"` in 2024. Land transport is a substantive counterexample: with `{python} f"{by_mode['holdout'].loc[3, 'records']:,}"` records in 2024, the logistics model was worse in both years. Modes 7, 8 and 9 have at most ten records per year and support no comparison.
+- **Product.** The logistics model improved log MAE in `{python} f"{(by_hs2['holdout'].mae_gain > 0).sum()}"` of `{python} f"{len(by_hs2['holdout'])}"` HS2 chapters in 2024 and `{python} f"{(by_hs2['validation'].mae_gain > 0).sum()}"` in 2023. The chapters where it did not improve hold `{python} f"{100 * hs2_worse['holdout'].records.sum() / holdout_records:.1f}"`% of 2024 records.
+- **Sparse channels.** A channel is an HS2, origin and transport-mode combination, and it is sparse when it had fewer than 30 training records in 2022. Sparse channels contain `{python} f"{100 * by_sparse['holdout'].loc[True, 'records'] / holdout_records:.1f}"`% of 2024 records. Both models had higher errors there, yet the gain persisted (`{python} f"{by_sparse['holdout'].loc[True, 'mae_gain']:.3f}"` against `{python} f"{by_sparse['holdout'].loc[False, 'mae_gain']:.3f}"` for other channels). The unknown-category encoding therefore did not erase the benefit for thinly supported channels.
+
+These contrasts describe point estimates from a single training year and one model family. We did not compute confidence intervals or significance tests, so small differences between subgroups should not be read as established. In answer to RQ2, adding logistics features reduced out-of-time log error by roughly a tenth in both later years, and the gain held for most months, products and modes. It was not universal: land transport and the smallest shipments are clear exceptions. The residuals also remain large and differ by group, which is why the review rule in @sec-review sets thresholds within comparable groups instead of applying one cutoff to every record. [Complete subgroup tables](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/modeling/).
+
+## Residual-Based Prioritization for Manual Review {#sec-review}
+
+```{python}
+#| include: false
+
+review_params = {"quantile": 0.99, "min_records": 30, "rule_version": "v1"}
+thresholds = pd.read_csv(review_dir / "thresholds.csv", dtype=str)
+thresholds["threshold"] = thresholds.threshold.astype(float)
+thresholds["records"] = thresholds.records.astype(int)
+level_order = ["hs2+origin_country+transport_mode", "hs2+transport_mode", "hs2", "transport_mode"]
+level_labels = dict(zip(level_order, ["HS2 × origin × mode", "HS2 × mode", "HS2", "Mode"]))
+threshold_levels = (thresholds.groupby("level")
+                    .agg(groups=("threshold", "size"), median=("threshold", "median"),
+                         min_records=("records", "min"), negative=("threshold", lambda x: int((x < 0).sum())))
+                    .reindex(level_order))
+
+summary = pd.read_csv(review_dir / "review_summary_2024-01_2024-12.csv")
+listed_total = int(summary.listed.sum())
+listed_by_level = summary.groupby("level").listed.sum().reindex(level_order, fill_value=0)
+listed_by_month = summary.groupby("month").listed.sum()
+
+# The rate CSV preserves an earlier scoring run (39,995 listings), whereas
+# the integrated-run summary and audit record 40,019. Reuse only its scoring
+# denominators, and derive all listing counts/rates from the integrated run.
+rates = pd.read_csv(review_dir / "review_rate_2024.csv").set_index("month")[["scored"]]
+assert listed_by_month.index.equals(rates.index)
+rates["listed"] = listed_by_month
+rates["listed_share"] = rates.listed / rates.scored
+assert int(rates.listed.sum()) == listed_total
+assert int(rates.scored.sum()) == holdout_records
+overall_share = 100 * rates.listed.sum() / rates.scored.sum()
+```
+
+The review rule turns the logistics model's residuals into a list of 2024 declarations whose declared freight is unusually high for comparable records. It addresses RQ3: whether such a rule can prioritize cases for manual review while recording why each case was listed.
+
+### Residual Calibration and Comparable-Group Hierarchy
+
+The residual is `log1p(freight) − prediction` from the frozen logistics model, so a positive value means declared freight exceeds the model's expectation. A high residual is judged against comparable records rather than against a single global cutoff, following the idea of scoring a case by its deviation from the expected behavior of its context [@chandola2009anomaly]. The calibration year is 2023. For each comparable group, the threshold is the `{python} f"{100 * review_params['quantile']:.0f}"`th percentile of the group's 2023 residuals, computed with Spark's `percentile_approx` [@spark2025percentile]. Sample quantiles can be defined in several ways [@hyndman1996quantiles], and the approximate estimator is adequate for a screening threshold. A group receives a threshold only when it has at least `{python} review_params['min_records']` calibration records.
+
+The groups form a fallback hierarchy from finest to coarsest (@tbl-review-levels). Each 2024 record takes the threshold of the first level where its group is supported, and it is listed when its residual exceeds that threshold. A record whose group is unsupported at every level is not listed. All thresholds and listings carry the rule version `{python} review_params['rule_version']`, which must change whenever a setting changes. The 99th percentile, the 30-record minimum and the order of the levels are project design choices, not values derived from the literature. [Review settings](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/configs/review.yaml), [calibration code](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/review/calibrate.py) and [thresholds](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/review/thresholds.csv).
+
+| Level | Supported groups | Median threshold | Smallest group |
+| --- | ---: | ---: | ---: |
+| `{python} level_labels[level_order[0]]` | `{python} f"{threshold_levels.groups.iloc[0]:,}"` | `{python} f"{threshold_levels['median'].iloc[0]:.2f}"` | `{python} f"{threshold_levels.min_records.iloc[0]:,}"` |
+| `{python} level_labels[level_order[1]]` | `{python} f"{threshold_levels.groups.iloc[1]:,}"` | `{python} f"{threshold_levels['median'].iloc[1]:.2f}"` | `{python} f"{threshold_levels.min_records.iloc[1]:,}"` |
+| `{python} level_labels[level_order[2]]` | `{python} f"{threshold_levels.groups.iloc[2]:,}"` | `{python} f"{threshold_levels['median'].iloc[2]:.2f}"` | `{python} f"{threshold_levels.min_records.iloc[2]:,}"` |
+| `{python} level_labels[level_order[3]]` | `{python} f"{threshold_levels.groups.iloc[3]:,}"` | `{python} f"{threshold_levels['median'].iloc[3]:.2f}"` | `{python} f"{threshold_levels.min_records.iloc[3]:,}"` |
+
+: Residual thresholds by fallback level, calibrated on 2023. Thresholds are on the `log1p` residual scale. {#tbl-review-levels}
+
+The thresholds are on the same scale as the residuals. A median of about two at the finest level means that a record must exceed its prediction by roughly two `log1p` units to be listed. In `{python} int(threshold_levels.negative.iloc[0])` fine groups the threshold is negative, because the model overpredicts freight for almost all of their 2023 records. Their listings can include declarations below the prediction but far above what is usual for the group.
+
+Three groupings in the report should be kept apart. The sparse channels of @sec-model are defined by 2022 training counts. Threshold support here is defined by 2023 calibration counts. The exploratory groups in @sec-eda follow their own definitions. A channel can therefore be sparse in the model evaluation and still have a supported threshold.
+
+### Review Outcomes and Interpretation
+
+Scoring the 2024 source months listed `{python} f"{listed_total:,}"` declarations with total declared freight of USD `{python} f"{summary.freight_usd.sum() / 1e6:.1f}"` million. The finest level supplied `{python} f"{100 * listed_by_level.iloc[0] / listed_total:.1f}"`% of listings, HS2 × mode `{python} f"{listed_by_level.iloc[1]:,}"`, HS2 alone `{python} f"{listed_by_level.iloc[2]:,}"` and the transport-mode level `{python} f"{listed_by_level.iloc[3]:,}"`. Almost every listing is therefore compared with records from the same product, origin and mode.
+
+Monthly listings rose from `{python} f"{listed_by_month.loc[1]:,}"` in January to `{python} f"{listed_by_month.loc[12]:,}"` in December (@fig-review-months). Counts alone can mislead, because the number of scored records also varies by month. As a share of eligible scored records, listings rose from `{python} f"{100 * rates.loc[1, 'listed_share']:.2f}"`% in January to `{python} f"{100 * rates.loc[12, 'listed_share']:.2f}"`% in December, with `{python} f"{overall_share:.2f}"`% for the year. A threshold at the 2023 99th percentile does not guarantee a 1% listing rate in a later year. The upward drift shows that 2024 residuals moved relative to their calibration groups.
+
+![Review listings by 2024 source month.](figures/current_review_months.png){#fig-review-months fig-alt="Monthly bars of 2024 review listings rise from about 2,400 to 2,600 in the first quarter to about 4,000 from September onward."}
+
+Each listing keeps its source file, source month, declared and predicted freight, residual, threshold, fallback level, group support, quality flags and rule version. An analyst can therefore see which comparison produced a listing and trace it back to the original declaration. We expect trade or logistics analysts to sort listings by the excess of the residual over the threshold, check the comparable group and then inspect the source record. This is an intended workflow; we have not measured time saved or decisions improved. Very small or negative predicted freight also needs care, because a modest declared charge can produce a large log residual.
+
+In answer to RQ3, group-specific residual thresholds produce a review list of about one percent of 2024 declarations in which each listing records its basis and comparison group. The list ranks declarations for attention; it does not establish that a declaration is erroneous or fraudulent. Without adjudicated labels, the precision and recall of the list cannot be estimated, and the listing rate depends on how far the scored year has moved from the calibration year. [2024 review summary](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/review/review_summary_2024-01_2024-12.csv) and [scoring code](https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/review/score.py).
+
+## Workflow Orchestration and Query Application {#sec-system}
+
+```{python}
+#| include: false
+
+import json
+from collections import Counter
+
+import pandas as pd
+
+incremental_dir = results_dir / "incremental"
+
+
+def read_incremental(name):
+    return json.loads((incremental_dir / name).read_text(encoding="utf-8"))
+
+
+system_run = read_incremental("full_pipeline_run.json")
+ui_checks = read_incremental("dashboard_ui_checks.json")
+release = read_incremental("dashboard_release.json")
+
+FULL_RUN, MONTHLY_RUN, REPEAT_RUN = (
+    "full_train_publish_20261129", "monthly_demo_2024_11", "monthly_repeat_2024_11")
+dag_runs = {run["run_id"]: run for run in system_run["airflow_runs"]}
+monthly_update = system_run["monthly_update"]
+
+# Airflow records naive UTC timestamps; Spark records epoch milliseconds.
+spark_apps = pd.DataFrame(system_run["spark_applications"])
+spark_apps["start"] = pd.to_datetime(spark_apps.start_ms, unit="ms")
+
+
+def span_seconds(item):
+    return (pd.Timestamp(item["end_date"]) - pd.Timestamp(item["start_date"])).total_seconds()
+
+
+def elapsed(run_id):
+    seconds = span_seconds(dag_runs[run_id])
+    return f"{seconds / 60:.1f} min" if seconds >= 60 else f"{seconds:.0f} s"
+
+
+def task_states(run_id):
+    states = Counter(task["state"] for task in dag_runs[run_id]["tasks"])
+    ordered = sorted(states.items(), key=lambda item: item[0] == "success")
+    return ", ".join(f"{count} {'succeeded' if state == 'success' else state}" for state, count in ordered)
+
+
+def run_apps(run_id):
+    run = dag_runs[run_id]
+    window = spark_apps.start.between(pd.Timestamp(run["start_date"]), pd.Timestamp(run["end_date"]))
+    return spark_apps[window]
+
+
+def task_seconds(run_id, task_id):
+    return span_seconds(next(t for t in dag_runs[run_id]["tasks"] if t["task_id"] == task_id))
+
+
+refresh_share = 100 * task_seconds(MONTHLY_RUN, "refresh_benchmarks") / span_seconds(dag_runs[MONTHLY_RUN])
+monthly_apps = run_apps(MONTHLY_RUN)
+retried_apps = int((monthly_apps.failed_task_attempts > 0).sum())
+release_tables = len(release["benchmark_rows"]) + len(release["c_results"]["files"])
+ui_time = pd.Timestamp(ui_checks["checked_at"])
+ui_exceptions = sum(page["exceptions"] for page in ui_checks["pages"])
+ui_errors = sum(page["errors"] for page in ui_checks["pages"])
+
+
+def in_words(count):
+    """Spell out small counts in running text."""
+    names = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+    return names[count] if 0 <= count < len(names) else f"{count:,}"
+```
+
+This section reports the engineering contribution named in @sec-intro. We describe the runs observed on November 29 and 30, 2026 (UTC) separately from failure handling exercised only in unit tests.
+
+### Monthly Updates and Processing Registry
+
+The update works on one source month at a time, which corresponds to one source CSV and one `year=/month=` partition of the curated table (@sec-data). We demonstrated it on November 2024, a month already in the history, so its outputs could be checked against the full run.
+
+@fig-monthly-workflow shows the six tasks. `clean_month` applies the full ingest's parser and quality flags and overwrites exactly one partition, even an empty one. `refresh_benchmarks` rebuilds the four benchmark tables from the complete history, since pooled group shares and the fixed basket draw on every year. `score_month` scores the month with the frozen logistics model and 2023 thresholds (@sec-review) and overwrites its review-list partition. It stops if the rule version changed mid-run or the month was never cleaned.
+
+```{python}
+#| include: false
+
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch
+
+workflow_steps = [
+    ("find_new_months", "check URI and ETag against the registry", "registry/\nstarted event", False),
+    ("clean_month", "parse and flag one source CSV", "imports_spark/\nyear=2024/month=11/", True),
+    ("refresh_benchmarks", "recompute from the full history", "benchmark/\nfour tables", True),
+    ("score_month", "frozen 2022 model, 2023 thresholds", "review_list/\nyear=2024/month=11/", True),
+    ("register_success", "recheck the source, store counts", "registry/\nsuccess event", False),
+    ("publish_dashboard", "upload, verify, switch the pointer", "dashboard/releases/<id>/\ncurrent.json", False),
+]
+ink, store_ink, skip_ink = "#24425f", "#6b6b6b", "#9a3412"
+row_gap, box_height = 0.68, 0.5
+task_left, task_width, store_left, store_width = 0.75, 2.65, 3.8, 2.45
+
+fig, ax = plt.subplots(figsize=(6.5, 4.2))
+ax.set_position([0, 0, 1, 1])
+ax.set_xlim(0, 6.5)
+ax.set_ylim(0, 4.2)
+ax.axis("off")
+for i, (task, detail, location, spark_stage) in enumerate(workflow_steps):
+    y = 3.8 - i * row_gap
+    ax.add_patch(FancyBboxPatch((task_left, y - box_height / 2), task_width, box_height,
+                                boxstyle="round,pad=0,rounding_size=0.06", linewidth=1,
+                                edgecolor=ink, facecolor="#d8e6f2" if spark_stage else "white"))
+    ax.text(task_left + 0.12, y + 0.09, task, family="monospace", fontsize=8,
+            weight="bold", color=ink, va="center")
+    ax.text(task_left + 0.12, y - 0.11, detail, fontsize=7.5, color="#333333", va="center")
+    ax.add_patch(FancyBboxPatch((store_left, y - box_height / 2), store_width, box_height,
+                                boxstyle="round,pad=0,rounding_size=0.06", linewidth=0.8,
+                                linestyle=(0, (3, 2)), edgecolor=store_ink, facecolor="#f5f5f5"))
+    ax.text(store_left + 0.12, y, location, family="monospace", fontsize=7.3,
+            color="#333333", va="center", linespacing=1.35)
+    ax.annotate("", xy=(store_left, y), xytext=(task_left + task_width, y),
+                arrowprops=dict(arrowstyle="-|>", color=store_ink, lw=0.8))
+    if i < len(workflow_steps) - 1:
+        ax.annotate("", xy=(task_left + task_width / 2, y - row_gap + box_height / 2),
+                    xytext=(task_left + task_width / 2, y - box_height / 2),
+                    arrowprops=dict(arrowstyle="-|>", color=ink, lw=1))
+top, bottom = 3.8, 3.8 - (len(workflow_steps) - 1) * row_gap
+ax.plot([task_left, 0.42, 0.42], [top, top, bottom], color=skip_ink, lw=0.9, linestyle=(0, (4, 2)))
+ax.annotate("", xy=(task_left, bottom), xytext=(0.42, bottom),
+            arrowprops=dict(arrowstyle="-|>", color=skip_ink, lw=0.9))
+ax.text(0.25, (top + bottom) / 2, "already processed: publish only", rotation=90,
+        fontsize=7.3, color=skip_ink, ha="center", va="center")
+fig.savefig(Path(os.environ["QUARTO_PROJECT_ROOT"]) / "figures" / "monthly_workflow.png", dpi=220, bbox_inches="tight")
+plt.close(fig)
+```
+
+![Tasks of the monthly update DAG and the S3 locations they write, shown for the November 2024 demonstration. Shaded tasks start a Spark application. When the latest registry event for the month is a success on the current URI and ETag, the dashed path skips the Spark stages and only publication runs.](figures/monthly_workflow.png){#fig-monthly-workflow fig-alt="Six task boxes stacked from find_new_months to publish_dashboard, each with an arrow to the storage location it writes. The three middle tasks are shaded as Spark stages. A dashed line on the left leads from the first task directly to publication."}
+
+The processing registry is an append-only log. Each attempt writes a `started` event and later a `success` or `failed` event, each as its own Parquet object holding the source URI and S3 ETag, row counts, rule version and any error. The ETag changes when the object's content changes [@aws2026object]. A month is skipped only when its latest attempt succeeded on the file now in the bucket:
+
+$$
+\mathrm{skip}(m) \iff s_{\ell(m)} = \text{success} \ \text{and} \ \left(u_{\ell(m)}, e_{\ell(m)}\right) = \left(u_m, e_m\right)
+$$ {#eq-skip}
+
+Here $\ell(m)$ is the latest attempt for month $m$, $s$ its status and $(u_m, e_m)$ the current URI and ETag. Because @eq-skip uses the latest attempt, a file restored to an older version is processed again. Before recording success, the workflow re-lists the source and fails if the file changed during the run.
+
+We tested failure handling on local data but injected no failures on the cluster. A failed stage appends a `failed` event and re-raises, so the next trigger reprocesses the month, and partition overwrites keep the rerun from duplicating rows. Reruns are repeatable, yet the design offers neither exactly-once processing nor a transaction across stages: a run that fails after `clean_month` leaves the new partition without a success event until a rerun completes. Because the skip rule ignores the rule version, a settings change requires a forced rerun. [Update logic](https://github.com/yg452-cloud/dsan6000-final-project/blob/bbc2dced43b27ee7322efb137f0918872d4c2bcc/src/colombia_impo/incremental/update_month.py), [registry](https://github.com/yg452-cloud/dsan6000-final-project/blob/bbc2dced43b27ee7322efb137f0918872d4c2bcc/src/colombia_impo/incremental/registry.py) and [update tests](https://github.com/yg452-cloud/dsan6000-final-project/blob/bbc2dced43b27ee7322efb137f0918872d4c2bcc/tests/incremental/test_update_month.py).
+
+### Orchestration and Execution Verification
+
+Two Airflow DAGs run the workflow. Both are triggered by hand rather than on a schedule [@airflow2025dags] and allow one active run at a time. The full DAG builds the benchmarks, trains and evaluates both models, calibrates the thresholds, scores 2024 and publishes a release. The monthly DAG is the chain in @fig-monthly-workflow. Tasks run project code through `ExternalPythonOperator`, which keeps the project's Python environment separate from Airflow's [@airflow2025python].
+
+@tbl-workflow-runs lists the three recorded runs. During the monthly run, the registry gained `{python} in_words(monthly_update["registry_events"])` events, and the run audit records the other 155 import partitions, the models and the thresholds as unchanged. The benchmark refresh took `{python} f"{refresh_share:.0f}"`% of the elapsed time, so update cost grows with the history rather than the new month. The repeat found the same URI and ETag registered and started no Spark application. Publication still ran because the `none_failed` trigger rule accepts skipped upstream tasks [@airflow2025dags], which lets a failed publication be retried without reprocessing. Of the monthly run's `{python} in_words(len(monthly_apps))` Spark applications, `{python} in_words(retried_apps)` each logged one failed task attempt that Spark re-executed [@spark2025configuration]. That retry is Spark's own and does not test the workflow's failure handling.
+
+| Run | Task states | Elapsed | Spark apps | Recorded result |
+| :------------------- | :------------------- | ------------: | --------: | :--------------------------------------- |
+| Full pipeline | `{python} task_states(FULL_RUN)` | `{python} elapsed(FULL_RUN)` | `{python} len(run_apps(FULL_RUN))` | Both models trained, `{python} f"{system_run['threshold_rows']:,}"` thresholds calibrated, release verified |
+| Monthly update, 2024-11 | `{python} task_states(MONTHLY_RUN)` | `{python} elapsed(MONTHLY_RUN)` | `{python} len(run_apps(MONTHLY_RUN))` | `{python} f"{monthly_update['cleaned']:,}"` records cleaned, `{python} f"{monthly_update['listed']:,}"` listed, release verified |
+| Repeat, 2024-11 | `{python} task_states(REPEAT_RUN)` | `{python} elapsed(REPEAT_RUN)` | `{python} len(run_apps(REPEAT_RUN))` | Spark stages skipped, release republished and verified |
+
+: Airflow runs on November 29 and 30, 2026 (UTC) against one output bucket. Elapsed time spans each DAG run, and the Spark applications are those started within it. {#tbl-workflow-runs}
+
+Publication uploads `{python} release_tables` small tables to a new timestamped release prefix, reads them back, and checks coverage, record totals, grouping levels and model-result checksums before overwriting the `current.json` pointer. S3 updates a single key atomically, so a reader gets either the old release or the new one in full [@aws2026consistency]. The guarantee does not extend across keys. Imports, benchmarks and review listings are overwritten in place before publication, so the live S3 view and the declaration-level review table can run ahead of the release. Table formats that commit through a transaction log close this gap [@armbrust2020delta]; ours leaves it open. [Airflow DAGs](https://github.com/yg452-cloud/dsan6000-final-project/tree/bbc2dced43b27ee7322efb137f0918872d4c2bcc/dags), [publication code](https://github.com/yg452-cloud/dsan6000-final-project/blob/bbc2dced43b27ee7322efb137f0918872d4c2bcc/src/colombia_impo/incremental/demo.py) and [run audit](https://github.com/yg452-cloud/dsan6000-final-project/blob/bbc2dced43b27ee7322efb137f0918872d4c2bcc/results/incremental/full_pipeline_run.json).
+
+### Interactive Query Interface
+
+The query application is a Streamlit multipage app with a home page and four analysis pages in a `pages/` directory [@streamlit2026pages], summarized in @tbl-app-pages. By default it reads the published release (@fig-app-home), fetching `current.json` and then that release's CSV tables. A viewer can also switch to the live S3 tables, which DuckDB, an in-process analytical database, queries as Hive-partitioned Parquet [@raasveldt2019duckdb; @duckdb2026hive], or to the offline repository snapshot. Declaration-level records are not part of a release. The Review List page queries the month's `review_list` partition, passing the year, month and optional transport mode as SQL parameters, and orders records by excess, the residual minus its threshold (@fig-app-review). Results are cached for 60 seconds [@streamlit2026cache].
+
+| Page | User task | Data read |
+| :----------------------- | :-------------------------------------------- | :--------------------------- |
+| Home | Identify the release in use and whether models were retrained | Release manifest |
+| Cost Overview | Follow annual burden and compare groups at one level | Annual trend and pooled groups |
+| Comparable Groups | Check one group's benchmark and record support | Pooled groups |
+| Review List | Inspect a month's listings ordered by excess over threshold | Review-list partition in S3 |
+| Model Evaluation | Compare baseline and logistics errors by evaluation year | Overall error tables |
+
+: Pages of the query application and the data each reads from the default published source. {#tbl-app-pages}
+
+A server-side check at `{python} f"{ui_time:%H:%M} UTC on {ui_time:%B} {ui_time.day}, {ui_time.year}"` ran all five pages against release `{python} ui_checks["release_id"]` with `{python} in_words(ui_exceptions)` exceptions and `{python} in_words(ui_errors)` error messages. It read `{python} ui_checks["annual_rows"]` annual rows and `{python} ui_checks["hs2_groups"]` HS2 groups, returned `{python} f"{ui_checks['november_review_rows']:,}"` review records for November 2024, matching the monthly update, and passed a transport-mode filter test. Both figures come from the final code, which later changed page text and error handling. These checks show that the pages run and read the intended data; usability was not evaluated.
+
+Airflow and Streamlit listen only on the EC2 master's loopback interface, and Airflow runs one task at a time with SQLite and the sequential executor. Viewers need an SSH tunnel and AWS credentials for the output bucket, so only the team and instructors can use the application for now. [Application code](https://github.com/yg452-cloud/dsan6000-final-project/tree/bbc2dced43b27ee7322efb137f0918872d4c2bcc/app) and [page check](https://github.com/yg452-cloud/dsan6000-final-project/blob/bbc2dced43b27ee7322efb137f0918872d4c2bcc/results/incremental/dashboard_ui_checks.json).
+
+![Home page of the query application, captured from the final code. It names the published release and the location of the cleaned imports. Because a monthly update published this release, the page notes that review records use the previously trained models and thresholds.](figures/app_home_release.png){#fig-app-home fig-alt="Streamlit home page with the page list in the sidebar, one-line descriptions of the four analysis pages, a green box reading Published release: 20261130T000223722734Z, the S3 location of the cleaned imports, and a note that review records use the previously trained models and thresholds."}
+
+![Review List page for November 2024 from the published source, with listings ordered by excess over the comparable-group threshold. The source-file column is truncated at the right edge. All ten fully visible listings have predicted freight below USD 12, so modest declared amounts produce large log residuals, as discussed in @sec-discussion.](figures/app_review_list_2024_11.png){#fig-app-review fig-alt="Streamlit Review List page with Published dashboard tables selected as the data source, source year 2024 and source month 11. A table lists declarations with actual and predicted freight, residual, threshold, excess over threshold, comparison level, group support, HS2 chapter, origin country, transport mode, rule version and source file, sorted by excess from 5.176 downward."}
+
+## Discussion {#sec-discussion}
+
+```{python}
+#| include: false
+
+benchmark_dir = results_dir / "benchmark"
+annual_trend = pd.read_csv(benchmark_dir / "trend_annual.csv").set_index("fech_year")
+basket = pd.read_csv(benchmark_dir / "fixed_basket.csv").set_index("fech_year")
+burden = 100 * annual_trend.overall_burden
+basket_burden = 100 * basket.fixed_basket_burden
+pre_2020 = burden.loc[2013:2019]
+peak_year = int(burden.idxmax())
+assert burden.loc[2024] > burden.loc[:2019].max()
+
+# The monthly comparison needs one base: in 2024, eligible records by processing
+# month equal the records scored by source month.
+monthly_trend = pd.read_csv(benchmark_dir / "trend_monthly.csv")
+trend_2024 = monthly_trend[monthly_trend.fech_year == 2024].set_index("fech_month")
+review_2024 = rates.copy()  # integrated-run counts and checked scoring denominators
+assert (trend_2024.records == review_2024.scored.reindex(trend_2024.index)).all()
+
+
+def half_of(month):
+    return "first" if month <= 6 else "second"
+
+
+half_trend = trend_2024[["freight_usd", "fob_usd"]].groupby(half_of).sum()
+half_burden = 100 * half_trend.freight_usd / half_trend.fob_usd
+half_review = review_2024[["listed", "scored"]].groupby(half_of).sum()
+half_listing = 100 * half_review.listed / half_review.scored
+listing_share_2024 = 100 * review_2024.listed.sum() / review_2024.scored.sum()
+
+overall_errors = {
+    split: pd.read_csv(results_dir / "modeling" / f"errors_{split}_overall.csv").set_index("model")
+    for split in ("validation", "holdout")
+}
+mae_gain = {split: 100 * (1 - frame.loc["logistics", "log_mae"] / frame.loc["baseline", "log_mae"])
+            for split, frame in overall_errors.items()}
+```
+
+### Integrated Findings and Research Implications
+
+The three research questions yield evidence of different strength. The RQ1 benchmarks cover every eligible declaration, so they carry no sampling error, but they inherit the conventions by which freight is declared. RQ2 rests on out-of-time point estimates without intervals. RQ3 produces a ranking whose accuracy cannot be measured until reviewed cases exist.
+
+Aggregate burden stayed between `{python} f"{pre_2020.min():.1f}"`% and `{python} f"{pre_2020.max():.1f}"`% from 2013 to 2019, peaked at `{python} f"{burden.loc[peak_year]:.1f}"`% in `{python} peak_year` and was still `{python} f"{burden.loc[2024]:.1f}"`% in 2024, higher than in any year before 2020. The timing matches the 2020–2023 disruption in container freight rates that Pulido uses to study Colombian welfare [@pulidopescador2024domestic]. Because FOB excludes freight, a higher burden means that delivered cost grew faster than the value of the goods. This agrees in direction with Graziano and Tian, who find that higher shipping costs contributed to the recovery of Colombian import values [@graziano2023trade]. Their evidence comes from product-level trade flows and ours from charges declared on individual records, so shared timing does not imply a shared mechanism. Our data add a composition check. Holding the 2019 HS2 × mode mix fixed gives `{python} f"{basket_burden.loc[peak_year]:.1f}"`% in `{python} peak_year` against an actual `{python} f"{burden.loc[peak_year]:.1f}"`%, so holding this mix fixed does not remove the rise. The larger increase for maritime than for air shipments (@sec-benchmark) is consistent with Hummels's evidence that air and ocean shipping costs have followed different paths [@hummels2007transportation].
+
+RQ2 shows that channel descriptors predict part of the remaining variation, lowering out-of-time log MAE by `{python} f"{mae_gain['validation']:.1f}"`% in 2023 and `{python} f"{mae_gain['holdout']:.1f}"`% in 2024. RQ3 applies the contextual-anomaly idea [@chandola2009anomaly] to the residuals of that model, and read alongside RQ1 it calls for caution. The listing share was `{python} f"{half_listing['first']:.2f}"`% in the first half of 2024 and `{python} f"{half_listing['second']:.2f}"`% in the second, while aggregate burden rose from `{python} f"{half_burden['first']:.1f}"`% to `{python} f"{half_burden['second']:.1f}"`%. Neither the model trained on 2022 nor the thresholds calibrated on 2023 adjust for a shift that affects most declarations at once, so part of the late-2024 increase may reflect market conditions rather than unusual records. We have not tested this explanation, but it bears directly on how often the thresholds should be recalibrated. The workflow in @sec-system adds an engineering capability, a monthly refresh with a traceable record, and no new empirical evidence.
+
+### Limitations and Future Directions
+
+The limitations that matter most start with the data. Declared freight follows reporting conventions we cannot observe, one shipment can span several records, and positive charges at or below USD 0.04 remain in the sample. Small predicted charges also strain the review rule: a modest declared amount can yield a large log residual, as the low predictions in @fig-app-review illustrate. Codes for products, origins and entry points may change meaning over time, and the fixed basket holds only the HS2 × mode mix constant.
+
+The models were fitted on one year, 2022, which was also the peak of the burden series, and the 2024 results have already been viewed. We report no confidence intervals. Refitting each year and evaluating on the next [@tashman2000outofsample], with bootstrap intervals for the subgroup gains, would show whether the improvement holds across market conditions. Without adjudicated cases, the precision of the review list is unknown. Recording analysts' decisions on a sample of listings would allow it to be estimated, and recalibrating the thresholds on recent months would test the market-shift explanation above.
+
+The system has its own costs and limits. Each update rescans the full history to rebuild the benchmarks, although aggregate burden and freight per kilogram are ratios of sums that could be maintained from stored monthly totals by group, leaving only the approximate median to require a full pass. Consistency across tables would need a transactional table format [@armbrust2020delta], and a shared deployment would need a database-backed scheduler, user authentication and a public endpoint.
+
+## Conclusion {#sec-conclusion}
+
+Freight burden on Colombian imports held near `{python} f"{burden.loc[2019]:.1f}"`% of FOB before 2020, peaked at `{python} f"{burden.loc[peak_year]:.1f}"`% in `{python} peak_year` and in 2024 remained above its earlier level. The rise persisted after fixing the HS2-by-mode mix, and its size differed across modes and origins. Logistics descriptors reduced out-of-time log error by about a tenth relative to cargo value and weight, with land transport and the smallest shipments as exceptions. Group-specific residual thresholds listed `{python} f"{listing_share_2024:.1f}"`% of 2024 declarations, each with its comparison group, support and source file. On the engineering side, an executed Airflow workflow replaced one source month, refreshed the benchmarks, scored the month with frozen rules and published a verified release, and it skipped all Spark work when the same input arrived again. The main qualification applies to all three answers. The results describe and predict freight costs but do not explain why they changed, and a listing marks a declaration for review without establishing an error or fraud.
+
+## Code Availability and Reproducibility {.unnumbered #sec-repro}
+
+Code and results are available in the [project repository](https://github.com/yg452-cloud/dsan6000-final-project). To reproduce the analysis and application, follow the [Spark pipeline guide](https://github.com/yg452-cloud/dsan6000-final-project/blob/main/docs/SPARK_PIPELINE.md) and [system guide](https://github.com/yg452-cloud/dsan6000-final-project/blob/main/docs/DEMO.md). To generate the report, follow the [report setup instructions](https://github.com/yg452-cloud/dsan6000-final-project/blob/main/report/README.md) and run `quarto render report` from the repository root. The raw data are stored at `s3://dsan6000-final/colombia-customs/`, and the processed project data are stored at `s3://dsan6000-ts1553/colombia-impo/curated/`.
+
+## References {.unnumbered}
+
+::: {#refs}
+:::
