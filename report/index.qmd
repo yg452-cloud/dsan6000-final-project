@@ -762,11 +762,11 @@ def in_words(count):
 
 This section reports the engineering contribution named in @sec-intro. We
 describe the runs observed on November 29 and 30, 2026 (UTC) separately from
-failure handling that has only been exercised in unit tests.
+failure handling exercised only in unit tests.
 
 ### Monthly Updates and Processing Registry
 
-The update works on one source month at a time. A month corresponds to one
+The update works on one source month at a time, which corresponds to one
 source CSV and one `year=/month=` partition of the curated table
 (@sec-data). We demonstrated it on November 2024, a month already in the
 history, so its outputs could be checked against the full run.
@@ -873,13 +873,13 @@ separate from Airflow's [@airflow2025python].
 
 @tbl-workflow-runs lists the three recorded runs. During the monthly run,
 the registry gained `{python} in_words(monthly_update["registry_events"])`
-events, and the run audit records that the other 155 import partitions, the
-models and the thresholds were unchanged. The benchmark refresh took
+events, and the run audit records the other 155 import partitions, the
+models and the thresholds as unchanged. The benchmark refresh took
 `{python} f"{refresh_share:.0f}"`% of the elapsed time, so update cost grows
-with the history rather than with the new month. The repeat found the same
+with the history rather than the new month. The repeat found the same
 URI and ETag registered and started no Spark application. Publication still
 ran because the `none_failed` trigger rule accepts skipped upstream tasks
-[@airflow2025dags], which allows a failed publication to be retried without
+[@airflow2025dags], which lets a failed publication be retried without
 reprocessing. Of the monthly run's `{python} in_words(len(monthly_apps))`
 Spark applications, `{python} in_words(retried_apps)` each logged one failed
 task attempt that Spark re-executed [@spark2025configuration]. That retry is
@@ -895,7 +895,7 @@ Spark's own and does not test the workflow's failure handling.
 
 Publication uploads `{python} release_tables` small tables to a new
 timestamped release prefix, reads them back, and checks coverage, record
-totals, grouping levels and model-result checksums before it overwrites the
+totals, grouping levels and model-result checksums before overwriting the
 `current.json` pointer. S3 updates a single key atomically, so a reader gets
 either the old release or the new one in full [@aws2026consistency]. The
 guarantee does not extend across keys. Imports, benchmarks and review
@@ -911,15 +911,16 @@ and [run audit](https://github.com/yg452-cloud/dsan6000-final-project/blob/bbc2d
 
 The query application is a Streamlit multipage app with a home page and four
 analysis pages in a `pages/` directory [@streamlit2026pages], summarized in
-@tbl-app-pages. By default it reads the published release, fetching
-`current.json` and then that release's CSV tables. For checking, a viewer can
+@tbl-app-pages. By default it reads the published release (@fig-app-home),
+fetching `current.json` and then that release's CSV tables. A viewer can also
 switch to the live S3 tables, which DuckDB, an in-process analytical
 database, queries as Hive-partitioned Parquet
 [@raasveldt2019duckdb; @duckdb2026hive], or to the offline repository
 snapshot. Declaration-level records are not part of a release. The Review
 List page queries the month's `review_list` partition, passing the year,
 month and optional transport mode as SQL parameters, and orders records by
-excess, the residual minus its threshold. Results are cached for 60 seconds
+excess, the residual minus its threshold (@fig-app-review). Results are
+cached for 60 seconds
 [@streamlit2026cache].
 
 | Page | User task | Data read |
@@ -940,30 +941,20 @@ ran all five pages against release `{python} ui_checks["release_id"]` with
 `{python} ui_checks["hs2_groups"]` HS2 groups, returned
 `{python} f"{ui_checks['november_review_rows']:,}"` review records for
 November 2024, matching the monthly update, and passed a transport-mode
-filter test. This shows that the pages run and read the intended data;
-usability was not evaluated.
+filter test. Both figures come from the final code, which later changed page
+text and error handling. These checks show that the pages
+run and read the intended data; usability was not evaluated.
 
-Airflow and Streamlit run on the EC2 master and listen only on its loopback
-interface, and Airflow uses SQLite with the sequential executor, which runs
-one task at a time. Viewers need an SSH tunnel and AWS credentials that can
-read the output bucket, so for now only the team and instructors can use the
-application.
+Airflow and Streamlit listen only on the EC2 master's loopback interface, and
+Airflow runs one task at a time with SQLite and the sequential executor.
+Viewers need an SSH tunnel and AWS credentials for the output bucket, so only
+the team and instructors can use the application for now.
 [Application code](https://github.com/yg452-cloud/dsan6000-final-project/tree/bbc2dced43b27ee7322efb137f0918872d4c2bcc/app)
 and [page check](https://github.com/yg452-cloud/dsan6000-final-project/blob/bbc2dced43b27ee7322efb137f0918872d4c2bcc/results/incremental/dashboard_ui_checks.json).
 
-::: {.callout-warning title="TODO (Tianwei): add current application screenshots"}
-Capture two screenshots from the current published release and insert them
-here as figures. (1) **Review List** with *Published dashboard tables*,
-source year 2024 and month 11, showing the excess column: save as
-`figures/app_review_list_2024_11.png` with label `{#fig-app-review}`.
-(2) **Home** showing the release ID: save as `figures/app_home_release.png`
-with label `{#fig-app-home}`. Then cite both in the first paragraph of this
-subsection. Do not reuse `cost_overview.png`, `comparable_groups.png`,
-`review_summary.png` or `review_list_fixture.png`; they show older snapshots
-or test data. The page check above predates the December 6–9 changes to the
-app, so re-run it on the final code if possible and update
-`results/incremental/dashboard_ui_checks.json`.
-:::
+![Home page of the query application, captured from the final code. It names the published release and the location of the cleaned imports. Because a monthly update published this release, the page notes that review records use the previously trained models and thresholds.](figures/app_home_release.png){#fig-app-home fig-alt="Streamlit home page with the page list in the sidebar, one-line descriptions of the four analysis pages, a green box reading Published release: 20261130T000223722734Z, the S3 location of the cleaned imports, and a note that review records use the previously trained models and thresholds."}
+
+![Review List page for November 2024 from the published source, with listings ordered by excess over the comparable-group threshold. The source-file column is truncated at the right edge. All ten fully visible listings have predicted freight below USD 12, so modest declared amounts produce large log residuals, as discussed in @sec-discussion.](figures/app_review_list_2024_11.png){#fig-app-review fig-alt="Streamlit Review List page with Published dashboard tables selected as the data source, source year 2024 and source month 11. A table lists declarations with actual and predicted freight, residual, threshold, excess over threshold, comparison level, group support, HS2 chapter, origin country, transport mode, rule version and source file, sorted by excess from 5.176 downward."}
 
 ## Discussion {#sec-discussion}
 
