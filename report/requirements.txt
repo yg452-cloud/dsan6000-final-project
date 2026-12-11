@@ -1,0 +1,4 @@
+# Local report computations only; no Spark or AWS runtime is required.
+jupyter>=1.1,<2
+pandas==2.3.2
+matplotlib==3.10.0

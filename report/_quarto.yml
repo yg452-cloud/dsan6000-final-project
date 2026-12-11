@@ -1,14 +1,10 @@
 project:
   type: manuscript
+  output-dir: _manuscript
+  render:
+    - index.qmd
+  resources:
+    - .nojekyll
 
 manuscript:
   article: index.qmd
-
-format:
-  html:
-    toc: true
-    comments: false
-  typst:
-    toc: true
-
-bibliography: references.bib
