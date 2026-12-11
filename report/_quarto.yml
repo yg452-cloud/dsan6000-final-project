@@ -8,18 +8,3 @@ project:
 
 manuscript:
   article: index.qmd
-
-format:
-  html:
-    toc: true
-    comments: false
-  typst:
-    toc: true
-
-lang: en
-
-execute:
-  echo: false
-  error: false
-
-bibliography: references.bib

@@ -7,8 +7,8 @@ push or pull request.
 
 ## Before publication
 
-- Complete the article and remove guidance, owner labels, and placeholders,
-  including `[INSERT PROCESSED S3 URI]`; the abstract belongs in the YAML header.
+- Confirm the final article and abstract match the approved source, with no
+  writing instructions or unresolved placeholders.
 - Integrate the final result files and confirm the cited versions.
 - Verify references, figure/table cross-references, captions, and alternative text.
 - Render both HTML and PDF; inspect PDF page breaks and table widths.
