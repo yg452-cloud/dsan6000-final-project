@@ -1,0 +1,28 @@
+# Raw data and caches (too large for GitHub)
+data/
+eda/cache/
+*.parquet
+
+# Python
+.venv/
+.venv-airflow/
+.venv-report/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Reproducible report build output
+report/.quarto/
+report/_manuscript/
+report/index.ipynb
+report/index_files/
+
+# OS
+.DS_Store
+
+# Local settings
+.env
+*.egg-info/
+
+# Claude Code local settings
+.claude/

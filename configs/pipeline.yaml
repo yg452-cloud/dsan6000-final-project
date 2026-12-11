@@ -1,0 +1,2 @@
+# Quality flag rules used by ingest_spark.py (owner A).
+placeholder_freight_max_usd: 0.04   # freight at or below this is flagged as a rounded/placeholder value

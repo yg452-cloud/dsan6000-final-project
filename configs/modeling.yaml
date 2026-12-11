@@ -1,0 +1,14 @@
+# Prediction settings (owner C).
+train_years: [2022]
+validation_years: [2023]
+holdout_years: [2024]               # already viewed; do not tune on it
+numeric_features: [log_fob, log_weight]
+categorical_features: [hs2, origin_country, dispatch_country, transport_mode, entry_code, month_label]
+regression:
+  max_iter: 100
+  reg_param: 0.0001                # small ridge: one-hot columns plus the intercept are collinear without it
+  elastic_net_param: 0.0
+evaluation:
+  size_buckets: 10                  # fob_usd quantile buckets of the scored split
+  sparse_channel_keys: [hs2, origin_country, transport_mode]   # = first review fallback level
+  sparse_min_train_records: 30      # channels with fewer training-year records are sparse

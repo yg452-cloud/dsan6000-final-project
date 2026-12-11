@@ -1,0 +1,9 @@
+# Cost benchmark settings (owner B).
+base_year: 2019                     # fixed-basket weights come from this year
+fixed_basket_keys: [hs2, transport_mode]
+group_levels:                       # one comparison table per level
+  - [hs2]
+  - [origin_country]
+  - [transport_mode]
+  - [entry_code]
+min_group_records: 30               # groups with fewer records are flagged as sparse

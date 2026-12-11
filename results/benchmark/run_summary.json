@@ -1,0 +1,13 @@
+{
+  "status": "validated",
+  "input_uri": "s3://dsan6000-ts1553/colombia-impo/curated/imports_spark/",
+  "output_uri": "s3://dsan6000-ts1553/colombia-impo/curated/benchmark/",
+  "eligible_rows": 41380303,
+  "result_rows": {
+    "trend_monthly": 156,
+    "trend_annual": 13,
+    "group_burden": 443,
+    "fixed_basket": 13
+  },
+  "full_pipeline_record": "results/incremental/full_pipeline_run.json"
+}
