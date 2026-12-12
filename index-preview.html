@@ -466,7 +466,7 @@ examine, not to establish causes or detect fraud.
 <p>Spark reads each file using the detected header and delimiter. The parser normalizes decimal commas, converts missing-value sentinels and unparseable numeric values to null, and recovers HS2 by restoring leading zeros to tariff codes before taking their first two digits. It retains well-formed records with flags for three conditions. A required measurement (freight, FOB or weight) can be missing or nonpositive, the processing month can be missing or outside the range of 1 to 12, and reported freight can be at or below the USD 0.04 placeholder cutoff. The flags can overlap.</p>
 <p>For reconciliation, a permissive read applies the same numeric conversion to the CSVs and identifies the malformed records excluded during ingest. The audit compares counts and FOB totals by source month. The original totals agree in 155 of 156 months within the FOB tolerance. May 2022 contains five malformed records with USD 157,622 in parsed FOB. After accounting for these records, the curated data match the well-formed record count exactly and the FOB total within a relative tolerance of <span class="math inline">\(10^{-9}\)</span> in all 156 months. <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/reconciliation.csv">Monthly reconciliation</a>.</p>
 <p>The shared <code>eligible()</code> filter requires a processing year between 2012 and 2024, a processing month between 1 and 12, and strictly positive freight, FOB and net weight. A positive freight amount at or below USD 0.04 can still qualify, and records with missing categorical fields can qualify as well. The freight summaries therefore describe the positive-value sample in <a href="#tbl-declarations" class="quarto-xref">Table&nbsp;1</a> and can reflect small reported charges flagged as possible placeholders. About 99.66% of curated records meet the sample definition. <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/src/colombia_impo/common/sample.py">Eligibility code</a> and <a href="https://github.com/yg452-cloud/dsan6000-final-project/blob/24a008c88ae7bd0dda5ff63ad982e7a8042dda9a/results/pipeline/quality_by_month.csv">monthly quality counts</a>.</p>
-<div class="cell-container"><div class="cell-decorator"><pre>In [1]:</pre></div><div id="d244d6b7" class="cell" data-execution_count="1">
+<div class="cell-container"><div class="cell-decorator"><pre>In [1]:</pre></div><div id="826d4925" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> csv <span class="im">import</span> DictReader</span>
@@ -492,7 +492,7 @@ examine, not to establish causes or detect fraud.
 <span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>storage_queries <span class="op">=</span> {row[<span class="st">"storage"</span>]: row <span class="cf">for</span> row <span class="kw">in</span> read_pipeline_csv(<span class="st">"storage_benchmark.csv"</span>)}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div></div>
-<div id="69e721ea" class="cell markdown">
+<div id="9a160120" class="cell markdown">
 <div id="tbl-declarations" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-declarations-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -872,7 +872,7 @@ Figure&nbsp;9: Annual freight burden and FOB shares for major entry codes.
 <h2 data-number="5" class="anchored" data-anchor-id="sec-model"><span class="header-section-number">5</span> Out-of-Time Prediction of Freight Costs</h2>
 </section>
 </div>
-<div class="cell-container"><div class="cell-decorator"><pre>In [2]:</pre></div><div id="bd6cf184" class="cell" data-execution_count="2">
+<div class="cell-container"><div class="cell-decorator"><pre>In [2]:</pre></div><div id="ca416260" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>model_dir <span class="op">=</span> results_dir <span class="op">/</span> <span class="st">"modeling"</span></span>
@@ -906,7 +906,7 @@ Figure&nbsp;9: Annual freight burden and FOB shares for major entry codes.
 <span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>hs2_worse <span class="op">=</span> {split: frame[frame.mae_gain <span class="op">&lt;=</span> <span class="dv">0</span>] <span class="cf">for</span> split, frame <span class="kw">in</span> by_hs2.items()}</span>
 <span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>holdout_records <span class="op">=</span> <span class="bu">int</span>(overall[<span class="st">"holdout"</span>].loc[<span class="st">"baseline"</span>, <span class="st">"records"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div></div>
-<div id="fead836b" class="cell markdown">
+<div id="3a95309b" class="cell markdown">
 <p>The prediction models estimate declared freight for the eligible records defined in <a href="#sec-data" class="quarto-xref">Section&nbsp;2</a>. Both use the target <code>log1p(freight_usd)</code>. The <strong>baseline</strong> model uses only the size of the cargo: <code>log1p</code> of FOB value and of net weight. The <strong>logistics</strong> model adds six categorical descriptors of the trade channel: HS2 chapter, country of origin, country of dispatch, transport mode, entry point and processing month. The comparison asks how much the channel adds once value and weight are known (RQ2).</p>
 <section id="model-specification-and-temporal-evaluation" class="level3" data-number="5.1">
 <h3 data-number="5.1" class="anchored" data-anchor-id="model-specification-and-temporal-evaluation"><span class="header-section-number">5.1</span> Model Specification and Temporal Evaluation</h3>
@@ -1025,7 +1025,7 @@ Figure&nbsp;10: Log MAE and log RMSE of the two models in 2023 (validation) and 
 <h2 data-number="6" class="anchored" data-anchor-id="sec-review"><span class="header-section-number">6</span> Residual-Based Prioritization for Manual Review</h2>
 </section>
 </div>
-<div class="cell-container"><div class="cell-decorator"><pre>In [3]:</pre></div><div id="70899c70" class="cell" data-execution_count="3">
+<div class="cell-container"><div class="cell-decorator"><pre>In [3]:</pre></div><div id="ac912770" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>review_params <span class="op">=</span> {<span class="st">"quantile"</span>: <span class="fl">0.99</span>, <span class="st">"min_records"</span>: <span class="dv">30</span>, <span class="st">"rule_version"</span>: <span class="st">"v1"</span>}</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>thresholds <span class="op">=</span> pd.read_csv(review_dir <span class="op">/</span> <span class="st">"thresholds.csv"</span>, dtype<span class="op">=</span><span class="bu">str</span>)</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>thresholds[<span class="st">"threshold"</span>] <span class="op">=</span> thresholds.threshold.astype(<span class="bu">float</span>)</span>
@@ -1053,7 +1053,7 @@ Figure&nbsp;10: Log MAE and log RMSE of the two models in 2023 (validation) and 
 <span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">int</span>(rates.scored.<span class="bu">sum</span>()) <span class="op">==</span> holdout_records</span>
 <span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>overall_share <span class="op">=</span> <span class="dv">100</span> <span class="op">*</span> rates.listed.<span class="bu">sum</span>() <span class="op">/</span> rates.scored.<span class="bu">sum</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div></div>
-<div id="2386c570" class="cell markdown">
+<div id="99105be4" class="cell markdown">
 <p>The review rule turns the logistics model’s residuals into a list of 2024 declarations whose declared freight is unusually high for comparable records. It addresses RQ3: whether such a rule can prioritize cases for manual review while recording why each case was listed.</p>
 <section id="residual-calibration-and-comparable-group-hierarchy" class="level3" data-number="6.1">
 <h3 data-number="6.1" class="anchored" data-anchor-id="residual-calibration-and-comparable-group-hierarchy"><span class="header-section-number">6.1</span> Residual Calibration and Comparable-Group Hierarchy</h3>
@@ -1128,7 +1128,7 @@ Figure&nbsp;11: Review listings by 2024 source month.
 <h2 data-number="7" class="anchored" data-anchor-id="sec-system"><span class="header-section-number">7</span> Workflow Orchestration and Query Application</h2>
 </section>
 </div>
-<div class="cell-container"><div class="cell-decorator"><pre>In [4]:</pre></div><div id="2c5a1578" class="cell" data-execution_count="4">
+<div class="cell-container"><div class="cell-decorator"><pre>In [4]:</pre></div><div id="d1e8d956" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> collections <span class="im">import</span> Counter</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1194,7 +1194,7 @@ Figure&nbsp;11: Review listings by 2024 source month.
 <span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a>    names <span class="op">=</span> [<span class="st">"no"</span>, <span class="st">"one"</span>, <span class="st">"two"</span>, <span class="st">"three"</span>, <span class="st">"four"</span>, <span class="st">"five"</span>, <span class="st">"six"</span>, <span class="st">"seven"</span>, <span class="st">"eight"</span>, <span class="st">"nine"</span>]</span>
 <span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> names[count] <span class="cf">if</span> <span class="dv">0</span> <span class="op">&lt;=</span> count <span class="op">&lt;</span> <span class="bu">len</span>(names) <span class="cf">else</span> <span class="ss">f"</span><span class="sc">{</span>count<span class="sc">:,}</span><span class="ss">"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div></div>
-<div id="5c3f3a4b" class="cell markdown">
+<div id="da119f0a" class="cell markdown">
 <p>This section reports the engineering contribution named in <a href="#sec-intro" class="quarto-xref">Section&nbsp;1</a>. We describe the runs observed on November 29 and 30, 2026 (UTC) separately from failure handling exercised only in unit tests.</p>
 <section id="monthly-updates-and-processing-registry" class="level3" data-number="7.1">
 <h3 data-number="7.1" class="anchored" data-anchor-id="monthly-updates-and-processing-registry"><span class="header-section-number">7.1</span> Monthly Updates and Processing Registry</h3>
@@ -1202,7 +1202,7 @@ Figure&nbsp;11: Review listings by 2024 source month.
 <p><a href="#fig-monthly-workflow" class="quarto-xref">Figure&nbsp;12</a> shows the six tasks. <code>clean_month</code> applies the full ingest’s parser and quality flags and overwrites exactly one partition, even an empty one. <code>refresh_benchmarks</code> rebuilds the four benchmark tables from the complete history, since pooled group shares and the fixed basket draw on every year. <code>score_month</code> scores the month with the frozen logistics model and 2023 thresholds (<a href="#sec-review" class="quarto-xref">Section&nbsp;6</a>) and overwrites its review-list partition. It stops if the rule version changed mid-run or the month was never cleaned.</p>
 </section>
 </div>
-<div class="cell-container"><div class="cell-decorator"><pre>In [5]:</pre></div><div id="fd3d1edd" class="cell" data-execution_count="5">
+<div class="cell-container"><div class="cell-decorator"><pre>In [5]:</pre></div><div id="f3fb8209" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> matplotlib.patches <span class="im">import</span> FancyBboxPatch</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1251,7 +1251,7 @@ Figure&nbsp;11: Review listings by 2024 source month.
 <span id="cb5-46"><a href="#cb5-46" aria-hidden="true" tabindex="-1"></a>fig.savefig(Path(os.environ[<span class="st">"QUARTO_PROJECT_ROOT"</span>]) <span class="op">/</span> <span class="st">"figures"</span> <span class="op">/</span> <span class="st">"monthly_workflow.png"</span>, dpi<span class="op">=</span><span class="dv">220</span>, bbox_inches<span class="op">=</span><span class="st">"tight"</span>)</span>
 <span id="cb5-47"><a href="#cb5-47" aria-hidden="true" tabindex="-1"></a>plt.close(fig)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div></div>
-<div id="b38a3a61" class="cell markdown">
+<div id="e96b5157" class="cell markdown">
 <div id="fig-monthly-workflow" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Six task boxes stacked from find_new_months to publish_dashboard, each with an arrow to the storage location it writes. The three middle tasks are shaded as Spark stages. A dashed line on the left leads from the first task directly to publication.">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-monthly-workflow-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -1404,7 +1404,7 @@ Figure&nbsp;14: Review List page for November 2024 from the published source, wi
 <h2 data-number="8" class="anchored" data-anchor-id="sec-discussion"><span class="header-section-number">8</span> Discussion</h2>
 </section>
 </div>
-<div class="cell-container"><div class="cell-decorator"><pre>In [6]:</pre></div><div id="126deae2" class="cell" data-execution_count="6">
+<div class="cell-container"><div class="cell-decorator"><pre>In [6]:</pre></div><div id="06257ec9" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>benchmark_dir <span class="op">=</span> results_dir <span class="op">/</span> <span class="st">"benchmark"</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>annual_trend <span class="op">=</span> pd.read_csv(benchmark_dir <span class="op">/</span> <span class="st">"trend_annual.csv"</span>).set_index(<span class="st">"fech_year"</span>)</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>basket <span class="op">=</span> pd.read_csv(benchmark_dir <span class="op">/</span> <span class="st">"fixed_basket.csv"</span>).set_index(<span class="st">"fech_year"</span>)</span>
@@ -1440,7 +1440,7 @@ Figure&nbsp;14: Review List page for November 2024 from the published source, wi
 <span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> split, frame <span class="kw">in</span> overall_errors.items()}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div></div>
 </section>
-<div id="d9ddbfc4" class="cell markdown">
+<div id="9d42ad93" class="cell markdown">
 <section id="integrated-findings-and-research-implications" class="level3" data-number="8.1">
 <h3 data-number="8.1" class="anchored" data-anchor-id="integrated-findings-and-research-implications"><span class="header-section-number">8.1</span> Integrated Findings and Research Implications</h3>
 <p>The three research questions yield evidence of different strength. The RQ1 benchmarks cover every eligible record in the source files rather than a sample of those records. They still inherit reporting and coverage limitations, and the median estimates use approximate quantiles. RQ2 rests on out-of-time point estimates without intervals. RQ3 produces a ranking whose accuracy cannot be measured until reviewed cases exist.</p>
@@ -1955,7 +1955,29 @@ Zou, Hui, and Trevor Hastie. 2005. <span>“Regularization and Variable Selectio
       }
     }
   });
-  </script>  </div> <!-- /content -->  <script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+  </script>  </div> <!-- /content -->  <script>
+// Match the course template: downloads sit beside the author/affiliation columns.
+(() => {
+  const placeOtherLinks = () => {
+    const header = document.getElementById("title-block-header");
+    if (!header) return;
+    const links = header.querySelector(".quarto-other-links");
+    const target = header.querySelector(".quarto-title-meta-column-end");
+    if (!links || !target) return;
+    const previous = links.parentElement;
+    if (previous !== target) target.appendChild(links);
+    if (previous !== target && previous.classList.contains("quarto-other-links-text-target") && !previous.children.length) {
+      previous.hidden = true;
+    }
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", placeOtherLinks, { once: true });
+  } else {
+    placeOtherLinks();
+  }
+  window.addEventListener("load", placeOtherLinks, { once: true });
+})();
+</script>  <script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
   window.onload = () => {

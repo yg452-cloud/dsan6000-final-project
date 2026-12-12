@@ -1656,6 +1656,29 @@ Zou, Hui, and Trevor Hastie. 2005. <span>“Regularization and Variable Selectio
   });
   </script>
 </div> <!-- /content -->
+<script>
+// Match the course template: downloads sit beside the author/affiliation columns.
+(() => {
+  const placeOtherLinks = () => {
+    const header = document.getElementById("title-block-header");
+    if (!header) return;
+    const links = header.querySelector(".quarto-other-links");
+    const target = header.querySelector(".quarto-title-meta-column-end");
+    if (!links || !target) return;
+    const previous = links.parentElement;
+    if (previous !== target) target.appendChild(links);
+    if (previous !== target && previous.classList.contains("quarto-other-links-text-target") && !previous.children.length) {
+      previous.hidden = true;
+    }
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", placeOtherLinks, { once: true });
+  } else {
+    placeOtherLinks();
+  }
+  window.addEventListener("load", placeOtherLinks, { once: true });
+})();
+</script>
 <script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
 (function() {
   let previousOnload = window.onload;
