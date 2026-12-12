@@ -127,6 +127,31 @@ format:
           margin-bottom: 0.6em;
         }
         </style>
+    include-after-body:
+      text: |
+        <script>
+        // Match the course template: downloads sit beside the author/affiliation columns.
+        (() => {
+          const placeOtherLinks = () => {
+            const header = document.getElementById("title-block-header");
+            if (!header) return;
+            const links = header.querySelector(".quarto-other-links");
+            const target = header.querySelector(".quarto-title-meta-column-end");
+            if (!links || !target) return;
+            const previous = links.parentElement;
+            if (previous !== target) target.appendChild(links);
+            if (previous !== target && previous.classList.contains("quarto-other-links-text-target") && !previous.children.length) {
+              previous.hidden = true;
+            }
+          };
+          if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", placeOtherLinks, { once: true });
+          } else {
+            placeOtherLinks();
+          }
+          window.addEventListener("load", placeOtherLinks, { once: true });
+        })();
+        </script>
   typst:
     toc: true
     mainfont: Times New Roman
